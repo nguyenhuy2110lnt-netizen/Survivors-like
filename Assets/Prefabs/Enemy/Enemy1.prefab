@@ -16,7 +16,7 @@ GameObject:
   - component: {fileID: 706896309164185030}
   m_Layer: 7
   m_Name: Enemy1
-  m_TagString: Untagged
+  m_TagString: Enemy
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -110,6 +110,7 @@ MonoBehaviour:
   spriteRenderer: {fileID: 3482486397773362713}
   rb: {fileID: 2970777707902169173}
   moveSpeed: 1
+  destroyEffect: {fileID: 5058757872408159038, guid: ef81449ffa256d64baaa0f2bf4223e5d, type: 3}
 --- !u!50 &2970777707902169173
 Rigidbody2D:
   serializedVersion: 5
