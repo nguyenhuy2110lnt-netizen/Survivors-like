@@ -45,14 +45,14 @@ TagManager:
   - name: Background
     uniqueID: 3105414355
     locked: 0
+  - name: Weapon
+    uniqueID: 1891720749
+    locked: 0
   - name: Objects
     uniqueID: 1442780701
     locked: 0
   - name: Foreground
     uniqueID: 447908185
-    locked: 0
-  - name: 
-    uniqueID: 1891720749
     locked: 0
   m_RenderingLayers:
   - Default
