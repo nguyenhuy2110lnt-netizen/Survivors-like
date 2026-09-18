@@ -13,6 +13,11 @@ public class PlayerHealth : MonoBehaviour
         IsDead = false;
     }
 
+    public float GetMaxHealth()
+    {
+        return playerData.maxHealth;
+    }
+
     public void TakeDamage(float damage)
     {
         currentHealth -= damage;
