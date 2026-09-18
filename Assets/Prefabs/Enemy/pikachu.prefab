@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 41381160604761624}
   - component: {fileID: 1129644580098168493}
   - component: {fileID: 4009993854194432376}
+  - component: {fileID: -4695138425480657318}
   m_Layer: 7
   m_Name: pikachu
   m_TagString: Enemy
@@ -82,7 +83,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 1442780701
-  m_SortingLayer: 2
+  m_SortingLayer: 3
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 7551071871341178678, guid: 3429421a17b38cc4286092f4abd689a7, type: 3}
@@ -196,5 +197,20 @@ MonoBehaviour:
   spriteRenderer: {fileID: 7507447290565741049}
   rb: {fileID: 41381160604761624}
   moveSpeed: 2
+  damage: 0
   destroyEffect: {fileID: 5058757872408159038, guid: ef81449ffa256d64baaa0f2bf4223e5d, type: 3}
   isSpriteFacingRight: 1
+--- !u!114 &-4695138425480657318
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5729063707294993351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2689e9093ab9b574298bf1d9827063ec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
+  maxHealth: 30
+  destroyEffect: {fileID: 5058757872408159038, guid: ef81449ffa256d64baaa0f2bf4223e5d, type: 3}

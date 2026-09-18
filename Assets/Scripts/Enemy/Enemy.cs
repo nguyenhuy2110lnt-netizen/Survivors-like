@@ -5,6 +5,8 @@ public class Enemy : MonoBehaviour
     [SerializeField] private SpriteRenderer spriteRenderer;
     [SerializeField] private Rigidbody2D rb;
     [SerializeField] private float moveSpeed;
+    [SerializeField] private float damage;
+
     [SerializeField] private GameObject destroyEffect;
 
     [Header("Sprite Config")]
@@ -60,7 +62,7 @@ public class Enemy : MonoBehaviour
 
             if (playerHealth != null)
             {
-                playerHealth.TakeDamage(10);
+                playerHealth.TakeDamage(damage);
             }
 
             if (destroyEffect != null)

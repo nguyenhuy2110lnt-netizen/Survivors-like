@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 1851698829592960836}
   - component: {fileID: 1330295134510436044}
   - component: {fileID: 7467457918373102054}
+  - component: {fileID: -8701306267086947238}
   m_Layer: 7
   m_Name: Enemy2
   m_TagString: Enemy
@@ -82,7 +83,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 1442780701
-  m_SortingLayer: 2
+  m_SortingLayer: 3
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: 88131804, guid: 7bc6f0f7a1fd50947a07604b9e94ef88, type: 3}
@@ -196,4 +197,20 @@ MonoBehaviour:
   spriteRenderer: {fileID: 5837568390993216688}
   rb: {fileID: 1851698829592960836}
   moveSpeed: 1.2
+  damage: 5
+  destroyEffect: {fileID: 5058757872408159038, guid: ef81449ffa256d64baaa0f2bf4223e5d, type: 3}
+  isSpriteFacingRight: 0
+--- !u!114 &-8701306267086947238
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5986859621055210246}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2689e9093ab9b574298bf1d9827063ec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
+  maxHealth: 30
   destroyEffect: {fileID: 5058757872408159038, guid: ef81449ffa256d64baaa0f2bf4223e5d, type: 3}
