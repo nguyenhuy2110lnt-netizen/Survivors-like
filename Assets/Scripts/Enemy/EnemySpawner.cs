@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+
 public class EnemySpawner : MonoBehaviour
 {
     [System.Serializable]
@@ -7,57 +8,115 @@ public class EnemySpawner : MonoBehaviour
     {
         public GameObject enemyPrefab;
         public float spawnTimer;
-        public float spawnInterval;
-        public int enemiesPerWave;
+        public float spawnInterval = 1f;
+        public int enemiesPerWave = 20;
         public int spawnedEnemyCount;
-
     }
+
     public List<Wave> waves;
     public int waveNumber;
-    public Transform minPos;
-    public Transform maxPos;
+
+    [Header("Spawn Points")]
+    public Transform topLeft;
+    public Transform topRight;
+    public Transform bottomLeft;
+    public Transform bottomRight;
+
     void Update()
     {
+        if (Player.Instance == null) return;
+
+        PlayerHealth playerHealth = Player.Instance.GetComponent<PlayerHealth>();
+
+        if (playerHealth != null && playerHealth.IsDead)
+        {
+            return;
+        }
+
         waves[waveNumber].spawnTimer += Time.deltaTime;
 
         if (waves[waveNumber].spawnTimer >= waves[waveNumber].spawnInterval)
         {
-            waves[waveNumber].spawnTimer = 0;
+            waves[waveNumber].spawnTimer = 0f;
             SpawnEnemy();
         }
+
         if (waves[waveNumber].spawnedEnemyCount >= waves[waveNumber].enemiesPerWave)
         {
             waves[waveNumber].spawnedEnemyCount = 0;
-            if (waves[waveNumber].spawnInterval > 0.3f)
-            {
-                waves[waveNumber].spawnInterval *= 0.9f;
-            }
-            waveNumber++;
 
+            // Tăng tốc độ spawn
+            if (waves[waveNumber].spawnInterval > 0.2f)
+            {
+                waves[waveNumber].spawnInterval *= 0.95f;
+            }
+
+            waveNumber++;
         }
+
         if (waveNumber >= waves.Count)
         {
             waveNumber = 0;
         }
     }
+
     private void SpawnEnemy()
     {
-        Instantiate(waves[waveNumber].enemyPrefab, RandomSpawnPoint(), transform.rotation);
+        Instantiate(
+            waves[waveNumber].enemyPrefab,
+            RandomSpawnPoint(),
+            Quaternion.identity
+        );
+
         waves[waveNumber].spawnedEnemyCount++;
     }
+
     private Vector2 RandomSpawnPoint()
     {
+        int side = Random.Range(0, 4);
+
         Vector2 spawnPoint;
-        spawnPoint.x = Random.Range(minPos.position.x, maxPos.position.x);
-        if (Random.Range(0f, 1f) > 0.5f)
+
+        if (side == 0)
         {
-            spawnPoint.y = minPos.position.y;
+            // TOP
+            spawnPoint.x = Random.Range(
+                topLeft.position.x,
+                topRight.position.x
+            );
+
+            spawnPoint.y = topLeft.position.y;
+        }
+        else if (side == 1)
+        {
+            // BOTTOM
+            spawnPoint.x = Random.Range(
+                bottomLeft.position.x,
+                bottomRight.position.x
+            );
+
+            spawnPoint.y = bottomLeft.position.y;
+        }
+        else if (side == 2)
+        {
+            // LEFT
+            spawnPoint.x = topLeft.position.x;
+
+            spawnPoint.y = Random.Range(
+                bottomLeft.position.y,
+                topLeft.position.y
+            );
         }
         else
         {
-            spawnPoint.y = maxPos.position.y;
-        }
+            // RIGHT
+            spawnPoint.x = topRight.position.x;
 
+            spawnPoint.y = Random.Range(
+                bottomRight.position.y,
+                topRight.position.y
+            );
+        }
 
         return spawnPoint;
     }
