@@ -214,3 +214,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
   maxHealth: 30
   destroyEffect: {fileID: 5058757872408159038, guid: ef81449ffa256d64baaa0f2bf4223e5d, type: 3}
+  damageTextPrefab: {fileID: 6820649195573002930, guid: 2663c465fabdc41409f51c2279df1e48, type: 3}
