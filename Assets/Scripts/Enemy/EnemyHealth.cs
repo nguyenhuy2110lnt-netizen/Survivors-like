@@ -7,7 +7,8 @@ public class EnemyHealth : MonoBehaviour
 
     [Header("Damage Text")]
     [SerializeField] private GameObject damageTextPrefab;
-
+    [SerializeField] private float experienceReward = 1f;
+    private bool isDead;
     private Canvas damageCanvas;
 
     public float CurrentHealth { get; private set; }
@@ -21,16 +22,18 @@ public class EnemyHealth : MonoBehaviour
 
     public void TakeDamage(float damage)
     {
+        if (isDead)
+    return;
         CurrentHealth -= damage;
 
         ShowDamage(damage);
 
         Debug.Log("Enemy HP: " + CurrentHealth);
 
-        if (CurrentHealth <= 0)
-        {
-            Die();
-        }
+       if (CurrentHealth <= 0f)
+{
+    Kill();
+}
     }
 
     private void ShowDamage(float damage)
@@ -70,4 +73,24 @@ public class EnemyHealth : MonoBehaviour
 
         Destroy(gameObject);
     }
+    public void Kill()
+{
+    if (isDead)
+        return;
+
+    isDead = true;
+
+    if (Player.Instance != null)
+    {
+        PlayerExperience playerExperience =
+            Player.Instance.GetComponent<PlayerExperience>();
+
+        if (playerExperience != null)
+        {
+            playerExperience.AddExperience(experienceReward);
+        }
+    }
+
+    Die();
+}
 }

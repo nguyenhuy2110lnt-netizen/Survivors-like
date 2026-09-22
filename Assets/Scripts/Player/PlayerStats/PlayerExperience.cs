@@ -1,0 +1,53 @@
+using UnityEngine;
+
+public class PlayerExperience : MonoBehaviour
+{
+    [SerializeField] private PlayerData playerData;
+
+    public int Level { get; private set; }
+    public float CurrentExperience { get; private set; }
+    public float ExperienceToNextLevel { get; private set; }
+
+    private void Awake()
+    {
+        if (playerData == null)
+        {
+            Debug.LogError("PlayerExperience is missing PlayerData.", this);
+            enabled = false;
+            return;
+        }
+
+        Level = 1;
+        CurrentExperience = 0f;
+        RecalculateRequirement();
+    }
+
+    public void AddExperience(float amount)
+    {
+        if (amount <= 0f)
+            return;
+
+        CurrentExperience += amount;
+
+        while (CurrentExperience >= ExperienceToNextLevel)
+        {
+            CurrentExperience -= ExperienceToNextLevel;
+            Level++;
+            RecalculateRequirement();
+
+            Debug.Log("Player reached level " + Level);
+        }
+    }
+
+    private void RecalculateRequirement()
+    {
+        float baseRequirement =
+            Mathf.Max(0.01f, playerData.firstLevelExperienceRequirement);
+
+        float multiplier =
+            Mathf.Max(1f, playerData.experienceRequirementMultiplier);
+
+        ExperienceToNextLevel =
+            baseRequirement * Mathf.Pow(multiplier, Level - 1);
+    }
+}

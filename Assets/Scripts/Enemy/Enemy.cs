@@ -10,7 +10,7 @@ public class Enemy : MonoBehaviour
     [SerializeField] private GameObject destroyEffect;
 
     [Header("Sprite Config")]
-    [SerializeField] private bool isSpriteFacingRight = false; 
+    [SerializeField] private bool isSpriteFacingRight = false;
 
     private Vector2 moveDirection;
 
@@ -37,37 +37,51 @@ public class Enemy : MonoBehaviour
     }
 
     private void FixedUpdate()
-{
-    if (Player.Instance == null) return;
-
-    PlayerHealth playerHealth = Player.Instance.GetComponent<PlayerHealth>();
-
-    if (playerHealth != null && playerHealth.IsDead)
     {
-        rb.linearVelocity = Vector2.zero;
-        return;
+        if (Player.Instance == null) return;
+
+        PlayerHealth playerHealth = Player.Instance.GetComponent<PlayerHealth>();
+
+        if (playerHealth != null && playerHealth.IsDead)
+        {
+            rb.linearVelocity = Vector2.zero;
+            return;
+        }
+
+        moveDirection = ((Vector2)Player.Instance.transform.position
+                        - (Vector2)transform.position).normalized;
+
+        rb.linearVelocity = moveDirection * moveSpeed;
     }
 
-    moveDirection = ((Vector2)Player.Instance.transform.position
-                    - (Vector2)transform.position).normalized;
-
-    rb.linearVelocity = moveDirection * moveSpeed;
-}
-
-     private void OnCollisionEnter2D(Collision2D collision)
+    private void OnCollisionEnter2D(Collision2D collision)
     {
-        if (collision.gameObject.CompareTag("Player"))
+        if (!collision.gameObject.CompareTag("Player"))
+            return;
+
+        PlayerHealth playerHealth =
+            collision.gameObject.GetComponent<PlayerHealth>();
+
+        if (playerHealth != null)
         {
-            PlayerHealth playerHealth = collision.gameObject.GetComponent<PlayerHealth>();
+            playerHealth.TakeDamage(damage);
+        }
 
-            if (playerHealth != null)
-            {
-                playerHealth.TakeDamage(damage);
-            }
+        EnemyHealth enemyHealth = GetComponent<EnemyHealth>();
 
+        if (enemyHealth != null)
+        {
+            enemyHealth.Kill();
+        }
+        else
+        {
             if (destroyEffect != null)
             {
-                Instantiate(destroyEffect, transform.position, Quaternion.identity);
+                Instantiate(
+                    destroyEffect,
+                    transform.position,
+                    Quaternion.identity
+                );
             }
 
             Destroy(gameObject);

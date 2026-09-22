@@ -8,4 +8,8 @@ public class PlayerData : ScriptableObject
 
     [Header("Health")]
     public float maxHealth = 100;
+
+    [Header("Experience")]
+    public float firstLevelExperienceRequirement = 10f;
+    public float experienceRequirementMultiplier = 1.3f;
 }

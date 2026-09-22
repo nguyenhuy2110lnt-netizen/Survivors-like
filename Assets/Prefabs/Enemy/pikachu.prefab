@@ -197,7 +197,7 @@ MonoBehaviour:
   spriteRenderer: {fileID: 7507447290565741049}
   rb: {fileID: 41381160604761624}
   moveSpeed: 2
-  damage: 0
+  damage: 5
   destroyEffect: {fileID: 5058757872408159038, guid: ef81449ffa256d64baaa0f2bf4223e5d, type: 3}
   isSpriteFacingRight: 1
 --- !u!114 &-4695138425480657318
