@@ -208,6 +208,7 @@ GameObject:
   m_Component:
   - component: {fileID: 210593512}
   - component: {fileID: 210593513}
+  - component: {fileID: 210593514}
   m_Layer: 6
   m_Name: Weapons
   m_TagString: Untagged
@@ -244,6 +245,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Weapon
   areaWeaponPrefab: {fileID: 5846069528583490479, guid: 89a12255f97baa6419e36ccb1957ce3f, type: 3}
   cooldown: 5
+--- !u!114 &210593514
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 210593511}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30598d53883c15d4ca624bed5e0015c7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BallWeapon
+  projectilePrefab: {fileID: 12324883646108505, guid: 38b21840b485d364f82dbe1912d1fc08, type: 3}
+  cooldown: 3
+  targetRange: 8
+  enemyLayer:
+    serializedVersion: 2
+    m_Bits: 128
+  fireImmediately: 1
 --- !u!1 &264362212
 GameObject:
   m_ObjectHideFlags: 0

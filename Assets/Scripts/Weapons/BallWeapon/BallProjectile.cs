@@ -1,0 +1,86 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+public class BallProjectile : MonoBehaviour
+{
+    [SerializeField] private float speed = 8f;
+    [SerializeField] private float damage = 10f;
+    [SerializeField] private int maxHits = 2;
+    [SerializeField] private float lifetime = 5f;
+
+    private Rigidbody2D rb;
+    private Vector2 direction = Vector2.right;
+    private int hitCount;
+
+    private readonly HashSet<EnemyHealth> hitEnemies = new();
+
+    private void Awake()
+    {
+        rb = GetComponent<Rigidbody2D>();
+    }
+
+    public void Initialize(Vector2 initialDirection)
+    {
+        direction = initialDirection.sqrMagnitude > 0.01f
+            ? initialDirection.normalized
+            : Vector2.right;
+
+        rb.linearVelocity = direction * speed;
+        FaceDirection();
+    }
+
+    private void Start()
+    {
+        Destroy(gameObject, lifetime);
+    }
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        if (!other.CompareTag("Enemy"))
+            return;
+
+        EnemyHealth enemyHealth =
+            other.GetComponentInParent<EnemyHealth>();
+
+        if (enemyHealth == null ||
+            !hitEnemies.Add(enemyHealth))
+        {
+            return;
+        }
+
+        enemyHealth.TakeDamage(damage);
+        hitCount++;
+
+        if (hitCount >= maxHits)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Vector2 normal =
+            ((Vector2)transform.position -
+             (Vector2)enemyHealth.transform.position).normalized;
+
+        if (normal.sqrMagnitude < 0.01f)
+        {
+            normal = -direction;
+        }
+
+        direction =
+            Vector2.Reflect(direction, normal).normalized;
+
+        rb.linearVelocity = direction * speed;
+        FaceDirection();
+
+        transform.position +=
+            (Vector3)(normal * 0.05f);
+    }
+
+    private void FaceDirection()
+    {
+        if (direction.sqrMagnitude > 0.001f)
+        {
+            transform.right = direction;
+        }
+    }
+}
