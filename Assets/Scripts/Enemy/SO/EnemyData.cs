@@ -1,0 +1,19 @@
+using UnityEngine;
+
+[CreateAssetMenu(fileName = "newEnemyData", menuName = "Data/Enemy Data")]
+public class EnemyData : ScriptableObject
+{
+    [Header("Health")]
+    [Min(0.01f)] public float maxHealth = 30f;
+
+    [Header("Combat")]
+    [Min(0f)] public float contactDamage = 5f;
+    [Min(0f)] public float experienceReward = 1f;
+
+    [Header("Movement")]
+    [Min(0f)] public float moveSpeed = 1f;
+
+    [Header("Visuals")]
+    public bool isSpriteFacingRight = false;
+    public GameObject destroyEffect;
+}

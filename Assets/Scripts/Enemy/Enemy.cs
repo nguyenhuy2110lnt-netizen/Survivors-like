@@ -4,13 +4,12 @@ public class Enemy : MonoBehaviour
 {
     [SerializeField] private SpriteRenderer spriteRenderer;
     [SerializeField] private Rigidbody2D rb;
-    [SerializeField] private float moveSpeed;
-    [SerializeField] private float damage;
+    [SerializeField] private EnemyData enemyData;
 
-    [SerializeField] private GameObject destroyEffect;
-
-    [Header("Sprite Config")]
-    [SerializeField] private bool isSpriteFacingRight = false;
+    private float moveSpeed;
+    private float damage;
+    private GameObject destroyEffect;
+    private bool isSpriteFacingRight;
 
     private Vector2 moveDirection;
 
@@ -18,6 +17,17 @@ public class Enemy : MonoBehaviour
     {
         if (rb == null) rb = GetComponent<Rigidbody2D>();
         if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
+
+        if (enemyData == null)
+        {
+            Debug.LogError("Enemy is missing EnemyData.", this);
+            return;
+        }
+
+        moveSpeed = enemyData.moveSpeed;
+        damage = enemyData.contactDamage;
+        destroyEffect = enemyData.destroyEffect;
+        isSpriteFacingRight = enemyData.isSpriteFacingRight;
     }
 
     private void Update()

@@ -196,10 +196,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   spriteRenderer: {fileID: 7507447290565741049}
   rb: {fileID: 41381160604761624}
-  moveSpeed: 2
-  damage: 5
-  destroyEffect: {fileID: 5058757872408159038, guid: ef81449ffa256d64baaa0f2bf4223e5d, type: 3}
-  isSpriteFacingRight: 1
+  enemyData: {fileID: 11400000, guid: a4b4d0049c4c4a12b4c9d9a0f0e10104, type: 2}
 --- !u!114 &-4695138425480657318
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -212,6 +209,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2689e9093ab9b574298bf1d9827063ec, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
-  maxHealth: 30
-  destroyEffect: {fileID: 5058757872408159038, guid: ef81449ffa256d64baaa0f2bf4223e5d, type: 3}
+  enemyData: {fileID: 11400000, guid: a4b4d0049c4c4a12b4c9d9a0f0e10104, type: 2}
   damageTextPrefab: {fileID: 6820649195573002930, guid: 2663c465fabdc41409f51c2279df1e48, type: 3}

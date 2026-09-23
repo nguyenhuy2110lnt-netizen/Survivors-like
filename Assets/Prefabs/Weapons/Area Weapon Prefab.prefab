@@ -141,7 +141,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e0160d412dc18204881213d8993486e3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AreaWeapon
-  duration: 3
-  damage: 10
-  damageInterval: 0.5
-  scaleTime: 0.3
+  areaWeaponData: {fileID: 11400000, guid: b7e1f3a59c4d4a2b8e6f1029384756ad, type: 2}

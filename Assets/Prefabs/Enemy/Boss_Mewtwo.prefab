@@ -195,7 +195,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   spriteRenderer: {fileID: 6263686238672229274}
   rb: {fileID: 6492572990931626845}
-  moveSpeed: 3
-  damage: 20
-  destroyEffect: {fileID: 5058757872408159038, guid: ef81449ffa256d64baaa0f2bf4223e5d, type: 3}
-  isSpriteFacingRight: 1
+  enemyData: {fileID: 11400000, guid: a5b5d0059c4c4a12b4c9d9a0f0e10105, type: 2}

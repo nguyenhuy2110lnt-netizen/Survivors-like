@@ -169,7 +169,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6b2f68ef0db2d7142bac1afe8a94c0a2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BallProjectile
-  speed: 5
-  damage: 10
-  maxHits: 2
-  lifetime: 5
+  projectileData: {fileID: 11400000, guid: c8e2a4f6971b4d3e8a0c123456789abd, type: 2}

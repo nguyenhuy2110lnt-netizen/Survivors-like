@@ -3,10 +3,7 @@ using UnityEngine;
 
 public class BallProjectile : MonoBehaviour
 {
-    [SerializeField] private float speed = 8f;
-    [SerializeField] private float damage = 10f;
-    [SerializeField] private int maxHits = 2;
-    [SerializeField] private float lifetime = 5f;
+    [SerializeField] private BallProjectileData projectileData;
 
     private Rigidbody2D rb;
     private Vector2 direction = Vector2.right;
@@ -17,6 +14,12 @@ public class BallProjectile : MonoBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+
+        if (projectileData == null)
+        {
+            Debug.LogError("BallProjectile is missing BallProjectileData.", this);
+            enabled = false;
+        }
     }
 
     public void Initialize(Vector2 initialDirection)
@@ -25,13 +28,13 @@ public class BallProjectile : MonoBehaviour
             ? initialDirection.normalized
             : Vector2.right;
 
-        rb.linearVelocity = direction * speed;
+        rb.linearVelocity = direction * projectileData.speed;
         FaceDirection();
     }
 
     private void Start()
     {
-        Destroy(gameObject, lifetime);
+        Destroy(gameObject, projectileData.lifetime);
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -48,10 +51,10 @@ public class BallProjectile : MonoBehaviour
             return;
         }
 
-        enemyHealth.TakeDamage(damage);
+        enemyHealth.TakeDamage(projectileData.damage);
         hitCount++;
 
-        if (hitCount >= maxHits)
+        if (hitCount >= projectileData.maxHits)
         {
             Destroy(gameObject);
             return;
@@ -69,7 +72,7 @@ public class BallProjectile : MonoBehaviour
         direction =
             Vector2.Reflect(direction, normal).normalized;
 
-        rb.linearVelocity = direction * speed;
+        rb.linearVelocity = direction * projectileData.speed;
         FaceDirection();
 
         transform.position +=

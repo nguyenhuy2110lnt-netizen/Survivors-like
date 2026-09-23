@@ -2,12 +2,14 @@ using UnityEngine;
 
 public class EnemyHealth : MonoBehaviour
 {
-    [SerializeField] private float maxHealth = 30f;
-    [SerializeField] private GameObject destroyEffect;
+    [SerializeField] private EnemyData enemyData;
 
     [Header("Damage Text")]
     [SerializeField] private GameObject damageTextPrefab;
-    [SerializeField] private float experienceReward = 1f;
+
+    private float maxHealth;
+    private GameObject destroyEffect;
+    private float experienceReward;
     private bool isDead;
     private Canvas damageCanvas;
 
@@ -15,6 +17,15 @@ public class EnemyHealth : MonoBehaviour
 
     private void Start()
     {
+        if (enemyData == null)
+        {
+            Debug.LogError("EnemyHealth is missing EnemyData.", this);
+            return;
+        }
+
+        maxHealth = enemyData.maxHealth;
+        destroyEffect = enemyData.destroyEffect;
+        experienceReward = enemyData.experienceReward;
         CurrentHealth = maxHealth;
 
         damageCanvas = FindFirstObjectByType<Canvas>();

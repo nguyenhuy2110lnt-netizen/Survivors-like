@@ -3,13 +3,7 @@ using System.Collections.Generic;
 
 public class AreaWeapon : MonoBehaviour
 {
-    [SerializeField] private float duration = 3f;
-    [SerializeField] private float damage = 10f;
-    [SerializeField] private float damageInterval = 0.5f;
-
-    [Header("Scale Animation")]
-    [SerializeField] private float scaleInTime = 0.3f;
-    [SerializeField] private float scaleOutTime = 0.3f;
+    [SerializeField] private AreaWeaponData areaWeaponData;
 
     private Dictionary<EnemyHealth, float> enemyTimers = new Dictionary<EnemyHealth, float>();
 
@@ -18,16 +12,31 @@ public class AreaWeapon : MonoBehaviour
 
     private void Start()
     {
+        if (areaWeaponData == null)
+        {
+            Debug.LogError("AreaWeapon is missing AreaWeaponData.", this);
+            enabled = false;
+            return;
+        }
+
         targetScale = transform.localScale;
         transform.localScale = Vector3.zero;
     }
 
     private void Update()
     {
+        float duration = Mathf.Max(0.01f, areaWeaponData.duration);
+        float scaleInTime = Mathf.Max(0f, areaWeaponData.scaleInTime);
+        float scaleOutTime = Mathf.Clamp(
+            areaWeaponData.scaleOutTime,
+            0f,
+            duration
+        );
+
         timer += Time.deltaTime;
 
         // Nhỏ → Lớn
-        if (timer < scaleInTime)
+        if (scaleInTime > 0f && timer < scaleInTime)
         {
             float progress = timer / scaleInTime;
 
@@ -43,7 +52,7 @@ public class AreaWeapon : MonoBehaviour
             transform.localScale = targetScale;
         }
         // Lớn → Nhỏ
-        else
+        else if (scaleOutTime > 0f)
         {
             float progress = (timer - (duration - scaleOutTime)) / scaleOutTime;
 
@@ -80,8 +89,9 @@ public class AreaWeapon : MonoBehaviour
 
         if (enemyTimers[enemyHealth] <= 0f)
         {
-            enemyHealth.TakeDamage(damage);
-            enemyTimers[enemyHealth] = damageInterval;
+            enemyHealth.TakeDamage(areaWeaponData.damage);
+            enemyTimers[enemyHealth] =
+                Mathf.Max(0.01f, areaWeaponData.damageInterval);
         }
     }
 
