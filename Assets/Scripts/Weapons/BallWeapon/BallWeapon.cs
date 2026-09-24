@@ -15,6 +15,12 @@ public class BallWeapon : MonoBehaviour
 
     [SerializeField] private bool fireImmediately = true;
 
+    public GameObject ProjectilePrefab => projectilePrefab;
+    public float Cooldown => cooldown;
+    public float TargetRange => targetRange;
+    public int ProjectileCount => projectileCount;
+    public float SpreadAngle => spreadAngle;
+
     private float spawnCounter;
 
     private void Start()

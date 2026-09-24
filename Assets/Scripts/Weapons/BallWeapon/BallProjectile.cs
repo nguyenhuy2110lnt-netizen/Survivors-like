@@ -5,6 +5,8 @@ public class BallProjectile : MonoBehaviour
 {
     [SerializeField] private BallProjectileData projectileData;
 
+    public BallProjectileData Data => projectileData;
+
     private Rigidbody2D rb;
     private Vector2 direction = Vector2.right;
     private int hitCount;

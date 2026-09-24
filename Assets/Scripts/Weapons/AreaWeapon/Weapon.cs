@@ -6,6 +6,9 @@ public class Weapon : MonoBehaviour
     [SerializeField] private GameObject areaWeaponPrefab;
     [SerializeField] private float cooldown = 5f;
 
+    public GameObject AreaWeaponPrefab => areaWeaponPrefab;
+    public float Cooldown => cooldown;
+
     private float spawnCounter;
 
     private void Update()

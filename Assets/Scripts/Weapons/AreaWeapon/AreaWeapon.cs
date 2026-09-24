@@ -5,6 +5,8 @@ public class AreaWeapon : MonoBehaviour
 {
     [SerializeField] private AreaWeaponData areaWeaponData;
 
+    public AreaWeaponData Data => areaWeaponData;
+
     private Dictionary<EnemyHealth, float> enemyTimers = new Dictionary<EnemyHealth, float>();
 
     private Vector3 targetScale;
