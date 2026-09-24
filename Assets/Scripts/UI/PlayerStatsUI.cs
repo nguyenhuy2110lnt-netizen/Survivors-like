@@ -36,6 +36,11 @@ public class PlayerStatsUI : MonoBehaviour
         if (toggleStatsAction != null)
             toggleStatsAction.action.Disable();
     }
+    private void Start()
+    {
+        if (statsPanel != null)
+            statsPanel.SetActive(false);
+    }
 
     private void Update()
     {
