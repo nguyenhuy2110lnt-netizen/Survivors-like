@@ -1,12 +1,16 @@
 using UnityEngine;
+using System;
 
 public class PlayerExperience : MonoBehaviour
 {
+    // Upgrade selection is triggered through LevelUp; experience remains responsible only for progression.
     [SerializeField] private PlayerData playerData;
 
     public int Level { get; private set; }
     public float CurrentExperience { get; private set; }
     public float ExperienceToNextLevel { get; private set; }
+
+    public event Action<int> LevelUp;
 
     private void Awake()
     {
@@ -34,6 +38,8 @@ public class PlayerExperience : MonoBehaviour
             CurrentExperience -= ExperienceToNextLevel;
             Level++;
             RecalculateRequirement();
+
+            LevelUp?.Invoke(Level);
 
             Debug.Log("Player reached level " + Level);
         }

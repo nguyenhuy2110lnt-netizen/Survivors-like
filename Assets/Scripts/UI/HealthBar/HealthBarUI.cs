@@ -33,6 +33,7 @@ public class HealthBarUI : MonoBehaviour
         if (playerHealth == null)
             return;
 
+        healthSlider.maxValue = playerHealth.GetMaxHealth();
         healthSlider.value = playerHealth.currentHealth;
 
         UpdateHPText();

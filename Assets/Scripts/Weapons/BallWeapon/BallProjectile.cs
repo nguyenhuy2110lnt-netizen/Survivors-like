@@ -10,6 +10,7 @@ public class BallProjectile : MonoBehaviour
     private Rigidbody2D rb;
     private Vector2 direction = Vector2.right;
     private int hitCount;
+    private PlayerUpgradeStats upgradeStats;
 
     private readonly HashSet<EnemyHealth> hitEnemies = new();
 
@@ -21,7 +22,15 @@ public class BallProjectile : MonoBehaviour
         {
             Debug.LogError("BallProjectile is missing BallProjectileData.", this);
             enabled = false;
+            return;
         }
+
+        upgradeStats = Player.Instance == null
+            ? null
+            : Player.Instance.GetComponent<PlayerUpgradeStats>();
+
+        if (upgradeStats != null)
+            transform.localScale *= upgradeStats.BallSizeMultiplier;
     }
 
     public void Initialize(Vector2 initialDirection)
@@ -30,13 +39,14 @@ public class BallProjectile : MonoBehaviour
             ? initialDirection.normalized
             : Vector2.right;
 
-        rb.linearVelocity = direction * projectileData.speed;
+        rb.linearVelocity = direction * GetSpeed();
         FaceDirection();
     }
 
     private void Start()
     {
-        Destroy(gameObject, projectileData.lifetime);
+        float lifetime = Mathf.Max(0.01f, projectileData.lifetime);
+        Destroy(gameObject, lifetime);
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -53,10 +63,18 @@ public class BallProjectile : MonoBehaviour
             return;
         }
 
-        enemyHealth.TakeDamage(projectileData.damage);
+        float damage = upgradeStats == null
+            ? projectileData.damage
+            : upgradeStats.GetBallDamage(projectileData.damage);
+
+        enemyHealth.TakeDamage(damage);
         hitCount++;
 
-        if (hitCount >= projectileData.maxHits)
+        int maxHits = upgradeStats == null
+            ? Mathf.Max(1, projectileData.maxHits)
+            : upgradeStats.GetBallMaxHits(projectileData.maxHits);
+
+        if (hitCount >= maxHits)
         {
             Destroy(gameObject);
             return;
@@ -74,11 +92,18 @@ public class BallProjectile : MonoBehaviour
         direction =
             Vector2.Reflect(direction, normal).normalized;
 
-        rb.linearVelocity = direction * projectileData.speed;
+        rb.linearVelocity = direction * GetSpeed();
         FaceDirection();
 
         transform.position +=
             (Vector3)(normal * 0.05f);
+    }
+
+    private float GetSpeed()
+    {
+        return upgradeStats == null
+            ? projectileData.speed
+            : upgradeStats.GetBallSpeed(projectileData.speed);
     }
 
     private void FaceDirection()

@@ -13,6 +13,19 @@ public class Player : MonoBehaviour
     public Vector2 CurrentVelocity { get; private set; }
     public PlayerData Data { get; private set; }
 
+    public float MovementSpeed
+    {
+        get
+        {
+            if (Data == null)
+                return 0f;
+
+            PlayerUpgradeStats upgrades = GetComponent<PlayerUpgradeStats>();
+            return Data.movementVelocity *
+                (upgrades == null ? 1f : upgrades.MovementSpeedMultiplier);
+        }
+    }
+
     [SerializeField] private PlayerData playerData;
 
     private void Awake()

@@ -11,6 +11,7 @@ public class AreaWeapon : MonoBehaviour
 
     private Vector3 targetScale;
     private float timer;
+    private PlayerUpgradeStats upgradeStats;
 
     private void Start()
     {
@@ -21,13 +22,23 @@ public class AreaWeapon : MonoBehaviour
             return;
         }
 
-        targetScale = transform.localScale;
+        upgradeStats = Player.Instance == null
+            ? null
+            : Player.Instance.GetComponent<PlayerUpgradeStats>();
+
+        float sizeMultiplier = upgradeStats == null
+            ? 1f
+            : upgradeStats.AreaSizeMultiplier;
+
+        targetScale = transform.localScale * sizeMultiplier;
         transform.localScale = Vector3.zero;
     }
 
     private void Update()
     {
-        float duration = Mathf.Max(0.01f, areaWeaponData.duration);
+        float duration = upgradeStats == null
+            ? Mathf.Max(0.01f, areaWeaponData.duration)
+            : upgradeStats.GetAreaDuration(areaWeaponData.duration);
         float scaleInTime = Mathf.Max(0f, areaWeaponData.scaleInTime);
         float scaleOutTime = Mathf.Clamp(
             areaWeaponData.scaleOutTime,
@@ -91,9 +102,14 @@ public class AreaWeapon : MonoBehaviour
 
         if (enemyTimers[enemyHealth] <= 0f)
         {
-            enemyHealth.TakeDamage(areaWeaponData.damage);
-            enemyTimers[enemyHealth] =
-                Mathf.Max(0.01f, areaWeaponData.damageInterval);
+            float damage = upgradeStats == null
+                ? areaWeaponData.damage
+                : upgradeStats.GetAreaDamage(areaWeaponData.damage);
+
+            enemyHealth.TakeDamage(damage);
+            enemyTimers[enemyHealth] = upgradeStats == null
+                ? Mathf.Max(0.01f, areaWeaponData.damageInterval)
+                : upgradeStats.GetAreaDamageInterval(areaWeaponData.damageInterval);
         }
     }
 

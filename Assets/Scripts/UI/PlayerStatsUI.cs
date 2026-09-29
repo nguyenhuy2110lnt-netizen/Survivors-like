@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -8,163 +9,372 @@ public class PlayerStatsUI : MonoBehaviour
     [SerializeField] private GameObject statsPanel;
     [SerializeField] private InputActionReference toggleStatsAction;
 
-    [Header("Text Fields")]
+    // Kept for compatibility with the original text-based setup.
+    [Header("Legacy Text Fields")]
     [SerializeField] private TMP_Text attributesText;
     [SerializeField] private TMP_Text skillsText;
+
+    [Header("Attribute Values")]
+    [SerializeField] private TMP_Text levelValueText;
+    [SerializeField] private TMP_Text healthValueText;
+    [SerializeField] private TMP_Text moveSpeedValueText;
+    [SerializeField] private TMP_Text globalDamageValueText;
+    [SerializeField] private TMP_Text expValueText;
+
+    [Header("Skills")]
+    [SerializeField] private Transform skillGrid;
+    [SerializeField] private SkillSlotUI skillSlotPrefab;
+    [SerializeField] private SkillTooltipUI skillTooltip;
 
     [Header("Refresh")]
     [SerializeField, Min(0.05f)] private float refreshInterval = 0.1f;
 
+    private readonly List<SkillSlotUI> skillSlots = new List<SkillSlotUI>();
+
     private Player player;
     private PlayerHealth playerHealth;
     private PlayerExperience playerExperience;
+    private PlayerUpgradeStats playerUpgradeStats;
     private PlayerData playerData;
     private Weapon areaWeapon;
     private BallWeapon ballWeapon;
     private AreaWeaponData areaWeaponData;
     private BallProjectileData ballProjectileData;
     private float refreshTimer;
+    private bool skillGridDirty = true;
+    private int lastSkillSignature = int.MinValue;
+
+    private void Awake()
+    {
+        ResolveUIReferences();
+    }
 
     private void OnEnable()
     {
         if (toggleStatsAction != null)
             toggleStatsAction.action.Enable();
+
+        TryResolvePlayerReferences();
     }
 
     private void OnDisable()
     {
+        UnsubscribeFromUpgradeStats();
+
         if (toggleStatsAction != null)
             toggleStatsAction.action.Disable();
     }
+
     private void Start()
     {
         if (statsPanel != null)
             statsPanel.SetActive(false);
+
+        refreshTimer = 0f;
+        skillGridDirty = true;
     }
 
     private void Update()
     {
-        if (toggleStatsAction != null &&
-            toggleStatsAction.action.WasPressedThisFrame() &&
-            statsPanel != null)
-        {
-            statsPanel.SetActive(!statsPanel.activeSelf);
-        }
+        if (toggleStatsAction != null && toggleStatsAction.action.WasPressedThisFrame())
+            TogglePanel();
+
+        if (statsPanel == null || !statsPanel.activeSelf)
+            return;
 
         if (!TryResolvePlayerReferences())
             return;
 
         refreshTimer -= Time.unscaledDeltaTime;
-
         if (refreshTimer > 0f)
             return;
 
-        refreshTimer = refreshInterval;
-        RefreshDisplay();
+        refreshTimer = Mathf.Max(0.05f, refreshInterval);
+        RefreshAttributeValues();
+
+        int signature = GetSkillSignature();
+        if (skillGridDirty || signature != lastSkillSignature)
+        {
+            RefreshSkillGrid();
+            lastSkillSignature = signature;
+            skillGridDirty = false;
+        }
+    }
+
+    private void TogglePanel()
+    {
+        if (statsPanel == null)
+            return;
+
+        bool open = !statsPanel.activeSelf;
+        statsPanel.SetActive(open);
+
+        if (open)
+        {
+            refreshTimer = 0f;
+            skillGridDirty = true;
+        }
+        else if (skillTooltip != null)
+        {
+            skillTooltip.Hide();
+        }
+    }
+
+    private void ResolveUIReferences()
+    {
+        Transform panelTransform = statsPanel == null
+            ? FindChildRecursive(transform, "PlayerStatsPanel")
+            : statsPanel.transform;
+
+        if (statsPanel == null && panelTransform != null)
+            statsPanel = panelTransform.gameObject;
+
+        if (panelTransform == null)
+            return;
+
+        if (skillGrid == null)
+            skillGrid = FindChildRecursive(panelTransform, "SkillGrid");
+
+        if (skillTooltip == null)
+            skillTooltip = FindChildRecursive(panelTransform, "SkillTooltip")?.GetComponent<SkillTooltipUI>();
+
+        levelValueText = levelValueText ?? FindRowValue(panelTransform, "LevelRow");
+        healthValueText = healthValueText ?? FindRowValue(panelTransform, "HealthRow");
+        moveSpeedValueText = moveSpeedValueText ?? FindRowValue(panelTransform, "MoveSpeedRow");
+        globalDamageValueText = globalDamageValueText ?? FindRowValue(panelTransform, "GlobalDamageRow");
+        expValueText = expValueText ?? FindRowValue(panelTransform, "EXPRow");
+
+        skillSlots.Clear();
+        if (skillGrid != null)
+            skillSlots.AddRange(skillGrid.GetComponentsInChildren<SkillSlotUI>(true));
     }
 
     private bool TryResolvePlayerReferences()
     {
-        if (Player.Instance == null)
+        Player currentPlayer = Player.Instance;
+        if (currentPlayer == null)
             return false;
 
-        if (player != Player.Instance)
+        if (player != currentPlayer)
         {
-            player = Player.Instance;
+            UnsubscribeFromUpgradeStats();
+
+            player = currentPlayer;
             playerHealth = player.GetComponent<PlayerHealth>();
             playerExperience = player.GetComponent<PlayerExperience>();
+            playerUpgradeStats = player.GetComponent<PlayerUpgradeStats>();
             playerData = player.Data;
             areaWeapon = player.GetComponentInChildren<Weapon>(true);
             ballWeapon = player.GetComponentInChildren<BallWeapon>(true);
+            areaWeaponData = GetAreaData(areaWeapon);
+            ballProjectileData = GetBallData(ballWeapon);
+            skillGridDirty = true;
+            lastSkillSignature = int.MinValue;
         }
 
-        if (areaWeaponData == null &&
-            areaWeapon != null &&
-            areaWeapon.AreaWeaponPrefab != null)
-        {
-            AreaWeapon areaPrefab =
-                areaWeapon.AreaWeaponPrefab.GetComponent<AreaWeapon>();
+        if (playerUpgradeStats == null)
+            playerUpgradeStats = player.GetComponent<PlayerUpgradeStats>();
 
-            if (areaPrefab != null)
-                areaWeaponData = areaPrefab.Data;
-        }
-
-        if (ballProjectileData == null &&
-            ballWeapon != null &&
-            ballWeapon.ProjectilePrefab != null)
-        {
-            BallProjectile ballPrefab =
-                ballWeapon.ProjectilePrefab.GetComponent<BallProjectile>();
-
-            if (ballPrefab != null)
-                ballProjectileData = ballPrefab.Data;
-        }
+        SubscribeToUpgradeStats();
 
         return playerHealth != null &&
                playerExperience != null &&
                playerData != null;
     }
 
-    private void RefreshDisplay()
+    private void RefreshAttributeValues()
     {
+        float maxHealth = playerHealth.GetMaxHealth();
+        float globalDamagePercent = playerUpgradeStats == null
+            ? 0f
+            : (playerUpgradeStats.GlobalDamageMultiplier - 1f) * 100f;
+
+        if (levelValueText != null)
+            levelValueText.text = playerExperience.Level.ToString();
+
+        if (healthValueText != null)
+            healthValueText.text = $"{playerHealth.currentHealth:0} / {maxHealth:0}";
+
+        if (moveSpeedValueText != null)
+            moveSpeedValueText.text = $"{player.MovementSpeed:0.0}";
+
+        if (globalDamageValueText != null)
+            globalDamageValueText.text = $"+{globalDamagePercent:0.#}%";
+
+        if (expValueText != null)
+        {
+            expValueText.text =
+                $"{playerExperience.CurrentExperience:0.#} / " +
+                $"{playerExperience.ExperienceToNextLevel:0.#}";
+        }
+
         if (attributesText != null)
         {
             attributesText.text =
                 $"LEVEL {playerExperience.Level}\n" +
-                $"HP: {Mathf.RoundToInt(playerHealth.currentHealth)} / " +
-                $"{Mathf.RoundToInt(playerHealth.GetMaxHealth())}\n" +
-                $"XP: {Mathf.FloorToInt(playerExperience.CurrentExperience)} / " +
-                $"{Mathf.CeilToInt(playerExperience.ExperienceToNextLevel)}\n" +
-                $"MOVE SPEED: {playerData.movementVelocity:0.0}";
+                $"HP: {playerHealth.currentHealth:0} / {maxHealth:0}\n" +
+                $"XP: {playerExperience.CurrentExperience:0.#} / " +
+                $"{playerExperience.ExperienceToNextLevel:0.#}\n" +
+                $"MOVE SPEED: {player.MovementSpeed:0.0}\n" +
+                $"GLOBAL DAMAGE: +{globalDamagePercent:0.#}%";
         }
+    }
+
+    private void RefreshSkillGrid()
+    {
+        if (skillGrid == null)
+            return;
+
+        int requiredSlots = 0;
+        if (areaWeapon != null)
+            requiredSlots++;
+        if (ballWeapon != null)
+            requiredSlots++;
+
+        while (skillSlots.Count < requiredSlots && skillSlotPrefab != null)
+        {
+            SkillSlotUI slot = Instantiate(skillSlotPrefab, skillGrid);
+            skillSlots.Add(slot);
+        }
+
+        int slotIndex = 0;
+        if (areaWeapon != null && slotIndex < skillSlots.Count)
+        {
+            skillSlots[slotIndex].Configure(
+                PlayerSkillType.Area,
+                player,
+                playerUpgradeStats == null
+                    ? 1
+                    : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Area),
+                skillTooltip,
+                GetAreaIcon());
+            slotIndex++;
+        }
+
+        if (ballWeapon != null && slotIndex < skillSlots.Count)
+        {
+            skillSlots[slotIndex].Configure(
+                PlayerSkillType.Ball,
+                player,
+                playerUpgradeStats == null
+                    ? 1
+                    : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Ball),
+                skillTooltip,
+                GetBallIcon());
+            slotIndex++;
+        }
+
+        for (int i = slotIndex; i < skillSlots.Count; i++)
+            skillSlots[i].gameObject.SetActive(false);
 
         if (skillsText != null)
+            skillsText.text = $"Skills: {slotIndex}";
+    }
+
+    private int GetSkillSignature()
+    {
+        int signature = 17;
+        signature = signature * 31 + (areaWeapon == null ? 0 : 1);
+        signature = signature * 31 + (ballWeapon == null ? 0 : 1);
+        signature = signature * 31 + (playerUpgradeStats == null
+            ? 0
+            : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Area));
+        signature = signature * 31 + (playerUpgradeStats == null
+            ? 0
+            : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Ball));
+        signature = signature * 31 + (ballWeapon == null ? 0 : ballWeapon.ProjectileCount);
+        return signature;
+    }
+
+    private Sprite GetAreaIcon()
+    {
+        if (areaWeapon == null || areaWeapon.AreaWeaponPrefab == null)
+            return null;
+
+        return areaWeapon.AreaWeaponPrefab
+            .GetComponentInChildren<SpriteRenderer>(true)?.sprite;
+    }
+
+    private Sprite GetBallIcon()
+    {
+        if (ballWeapon == null || ballWeapon.ProjectilePrefab == null)
+            return null;
+
+        return ballWeapon.ProjectilePrefab
+            .GetComponentInChildren<SpriteRenderer>(true)?.sprite;
+    }
+
+    private void SubscribeToUpgradeStats()
+    {
+        if (playerUpgradeStats == null)
+            return;
+
+        playerUpgradeStats.StatsChanged -= OnStatsChanged;
+        playerUpgradeStats.StatsChanged += OnStatsChanged;
+    }
+
+    private void UnsubscribeFromUpgradeStats()
+    {
+        if (playerUpgradeStats == null)
+            return;
+
+        playerUpgradeStats.StatsChanged -= OnStatsChanged;
+    }
+
+    private void OnStatsChanged()
+    {
+        skillGridDirty = true;
+
+        if (statsPanel != null && statsPanel.activeSelf)
         {
-            string areaStats = areaWeaponData == null
-                ? "AREA SKILL\nNot configured"
-                : "AREA SKILL\n" +
-                  $"Damage: {areaWeaponData.damage:0.0}\n" +
-                  $"Duration: {areaWeaponData.duration:0.0}s\n" +
-                  $"Hit Interval: {areaWeaponData.damageInterval:0.0}s\n" +
-                  $"Cooldown: {GetAreaCooldown():0.0}s";
+            refreshTimer = 0f;
+            RefreshAttributeValues();
 
-            string ballStats = ballProjectileData == null
-                ? "BALL SKILL\nNot configured"
-                : "BALL SKILL\n" +
-                  $"Damage: {ballProjectileData.damage:0.0}\n" +
-                  $"Speed: {ballProjectileData.speed:0.0}\n" +
-                  $"Max Hits: {ballProjectileData.maxHits}\n" +
-                  $"Cooldown: {GetBallCooldown():0.0}s\n" +
-                  $"Projectiles: {GetBallProjectileCount()}\n" +
-                  $"Target Range: {GetBallTargetRange():0.0}\n" +
-                  $"Spread: {GetBallSpread():0.0}°";
-
-            skillsText.text = areaStats + "\n\n" + ballStats;
+            if (skillTooltip != null)
+                skillTooltip.Refresh();
         }
     }
 
-    private float GetAreaCooldown()
+    private static TMP_Text FindRowValue(Transform panel, string rowName)
     {
-        return areaWeapon == null ? 0f : areaWeapon.Cooldown;
+        Transform row = FindChildRecursive(panel, rowName);
+        Transform value = FindChildRecursive(row, "Value");
+        return value == null ? null : value.GetComponent<TMP_Text>();
     }
 
-    private float GetBallCooldown()
+    private static AreaWeaponData GetAreaData(Weapon weapon)
     {
-        return ballWeapon == null ? 0f : ballWeapon.Cooldown;
+        if (weapon == null || weapon.AreaWeaponPrefab == null)
+            return null;
+
+        AreaWeapon area = weapon.AreaWeaponPrefab.GetComponentInChildren<AreaWeapon>(true);
+        return area == null ? null : area.Data;
     }
 
-    private int GetBallProjectileCount()
+    private static BallProjectileData GetBallData(BallWeapon weapon)
     {
-        return ballWeapon == null ? 0 : ballWeapon.ProjectileCount;
+        if (weapon == null || weapon.ProjectilePrefab == null)
+            return null;
+
+        BallProjectile ball = weapon.ProjectilePrefab.GetComponentInChildren<BallProjectile>(true);
+        return ball == null ? null : ball.Data;
     }
 
-    private float GetBallSpread()
+    private static Transform FindChildRecursive(Transform root, string childName)
     {
-        return ballWeapon == null ? 0f : ballWeapon.SpreadAngle;
-    }
+        if (root == null)
+            return null;
 
-    private float GetBallTargetRange()
-    {
-        return ballWeapon == null ? 0f : ballWeapon.TargetRange;
+        foreach (Transform child in root)
+        {
+            if (child.name == childName)
+                return child;
+
+            Transform match = FindChildRecursive(child, childName);
+            if (match != null)
+                return match;
+        }
+
+        return null;
     }
 }

@@ -7,15 +7,36 @@ public class PlayerHealth : MonoBehaviour
     public float currentHealth { get; private set; }
     public bool IsDead { get; private set; }
 
+    private float maxHealth;
+
     private void Start()
     {
-        currentHealth = playerData.maxHealth;
+        if (playerData == null)
+        {
+            Debug.LogError("PlayerHealth is missing PlayerData.", this);
+            enabled = false;
+            return;
+        }
+
+        maxHealth = playerData.maxHealth;
+        currentHealth = maxHealth;
         IsDead = false;
     }
 
     public float GetMaxHealth()
     {
-        return playerData.maxHealth;
+        return maxHealth;
+    }
+
+    public void IncreaseMaxHealth(float amount, bool healByIncrease)
+    {
+        if (amount <= 0f)
+            return;
+
+        maxHealth += amount;
+
+        if (healByIncrease)
+            currentHealth = Mathf.Min(maxHealth, currentHealth + amount);
     }
 
     public void TakeDamage(float damage)

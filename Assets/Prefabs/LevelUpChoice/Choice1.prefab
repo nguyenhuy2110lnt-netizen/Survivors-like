@@ -363,6 +363,7 @@ GameObject:
   - component: {fileID: 7577839013791425467}
   - component: {fileID: 925724893885681398}
   - component: {fileID: 5000759736687970512}
+  - component: {fileID: 912345678901234567}
   m_Layer: 5
   m_Name: Choice1
   m_TagString: Untagged
@@ -474,3 +475,19 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &912345678901234567
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7006014270211135135}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d9f2a4b7c8e4012a5b6c7d8e9f10234, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::LevelUpChoiceUI
+  nameText: {fileID: 1113277050995527833}
+  descriptionText: {fileID: 1499724985952279712}
+  iconImage: {fileID: 325554589578822487}
+  choiceButton: {fileID: 5000759736687970512}

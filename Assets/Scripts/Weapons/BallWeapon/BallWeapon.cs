@@ -16,17 +16,45 @@ public class BallWeapon : MonoBehaviour
     [SerializeField] private bool fireImmediately = true;
 
     public GameObject ProjectilePrefab => projectilePrefab;
-    public float Cooldown => cooldown;
+    public float Cooldown => EffectiveCooldown;
     public float TargetRange => targetRange;
-    public int ProjectileCount => projectileCount;
+    public int ProjectileCount => EffectiveProjectileCount;
     public float SpreadAngle => spreadAngle;
 
     private float spawnCounter;
 
+    private float EffectiveCooldown
+    {
+        get
+        {
+            PlayerUpgradeStats upgrades = Player.Instance == null
+                ? null
+                : Player.Instance.GetComponent<PlayerUpgradeStats>();
+
+            return upgrades == null
+                ? Mathf.Max(0.05f, cooldown)
+                : upgrades.GetBallCooldown(cooldown);
+        }
+    }
+
+    private int EffectiveProjectileCount
+    {
+        get
+        {
+            PlayerUpgradeStats upgrades = Player.Instance == null
+                ? null
+                : Player.Instance.GetComponent<PlayerUpgradeStats>();
+
+            return upgrades == null
+                ? Mathf.Max(1, projectileCount)
+                : upgrades.GetBallCount(projectileCount);
+        }
+    }
+
     private void Start()
     {
         if (fireImmediately)
-            spawnCounter = cooldown;
+            spawnCounter = EffectiveCooldown;
     }
 
     private void Update()
@@ -36,9 +64,11 @@ public class BallWeapon : MonoBehaviour
 
         spawnCounter += Time.deltaTime;
 
-        if (spawnCounter >= cooldown)
+        float effectiveCooldown = EffectiveCooldown;
+
+        if (spawnCounter >= effectiveCooldown)
         {
-            spawnCounter -= cooldown;
+            spawnCounter -= effectiveCooldown;
             TrySpawnBalls();
         }
     }
@@ -54,9 +84,10 @@ public class BallWeapon : MonoBehaviour
             ((Vector2)target.transform.position -
              (Vector2)transform.position).normalized;
 
-        float centerIndex = (projectileCount - 1) * 0.5f;
+        int effectiveProjectileCount = EffectiveProjectileCount;
+        float centerIndex = (effectiveProjectileCount - 1) * 0.5f;
 
-        for (int i = 0; i < projectileCount; i++)
+        for (int i = 0; i < effectiveProjectileCount; i++)
         {
             float angle =
                 (i - centerIndex) * spreadAngle;

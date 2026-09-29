@@ -26,7 +26,7 @@ public class PlayerMoveState : PlayerGroundStates
         base.PhysicsUpdate();
 
         Vector2 moveDirection = new Vector2(xInput, yInput).normalized;
-        player.SetVelocity(moveDirection * playerData.movementVelocity);
+        player.SetVelocity(moveDirection * player.MovementSpeed);
     }
     public override void Enter()
     {
