@@ -209,6 +209,7 @@ GameObject:
   - component: {fileID: 210593512}
   - component: {fileID: 210593513}
   - component: {fileID: 210593514}
+  - component: {fileID: 210593515}
   m_Layer: 6
   m_Name: Weapons
   m_TagString: Untagged
@@ -260,6 +261,27 @@ MonoBehaviour:
   projectilePrefab: {fileID: 12324883646108505, guid: 38b21840b485d364f82dbe1912d1fc08, type: 3}
   cooldown: 3
   targetRange: 8
+  enemyLayer:
+    serializedVersion: 2
+    m_Bits: 128
+  projectileCount: 4
+  spreadAngle: 15
+  fireImmediately: 1
+--- !u!114 &210593515
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 210593511}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d8f2b3c5a1e4f609b7c8d9e01234567, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BloodWeapon
+  bloodProjectilePrefab: {fileID: 7123456789012345678, guid: a0b1c2d3e4f5061728394a5b6c7d8e9f, type: 3}
+  bloodAttackPrefab: {fileID: 6247189034567890123, guid: 9f0a4d5e7c3b6182bd9e0f123456789a, type: 3}
+  bloodWeaponData: {fileID: 11400000, guid: d4e5f6a7b8c90123456789abcdef0123, type: 2}
   enemyLayer:
     serializedVersion: 2
     m_Bits: 128
@@ -15598,7 +15620,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5c8f1c7a2e4b4f6d9a0b3c5d7e8f1021, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerUpgradeStats
 --- !u!1 &1240998928
 GameObject:

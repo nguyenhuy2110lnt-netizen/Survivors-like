@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7b9c2e8c8f8f4c4f9c2b8c0a6d7e5f31, type: 3}
   m_Name: Enemy1Data
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
-  maxHealth: 30
+  maxHealth: 20
   contactDamage: 5
   experienceReward: 1
   moveSpeed: 1

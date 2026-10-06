@@ -18,6 +18,13 @@ public class PlayerUpgradeStats : MonoBehaviour
     public float BallSizeMultiplier { get; private set; } = 1f;
     public float BallCooldownMultiplier { get; private set; } = 1f;
 
+    public float BloodDamageMultiplier { get; private set; } = 1f;
+    public float BloodRadiusMultiplier { get; private set; } = 1f;
+    public float BloodPullMultiplier { get; private set; } = 1f;
+    public float BloodDurationBonus { get; private set; }
+    public float BloodCooldownMultiplier { get; private set; } = 1f;
+    public float BloodDamageIntervalMultiplier { get; private set; } = 1f;
+
     public float MaxHealthBonus { get; private set; }
     public float MovementSpeedMultiplier { get; private set; } = 1f;
     public float GlobalDamageMultiplier { get; private set; } = 1f;
@@ -104,6 +111,36 @@ public class PlayerUpgradeStats : MonoBehaviour
         return Mathf.Max(0.05f, baseCooldown * BallCooldownMultiplier);
     }
 
+    public float GetBloodDamage(float baseDamage)
+    {
+        return baseDamage * BloodDamageMultiplier * GlobalDamageMultiplier;
+    }
+
+    public float GetBloodRadius(float baseRadius)
+    {
+        return Mathf.Max(0.01f, baseRadius * BloodRadiusMultiplier);
+    }
+
+    public float GetBloodPullStrength(float basePullStrength)
+    {
+        return Mathf.Max(0f, basePullStrength * BloodPullMultiplier);
+    }
+
+    public float GetBloodDuration(float baseDuration)
+    {
+        return Mathf.Max(0.01f, baseDuration + BloodDurationBonus);
+    }
+
+    public float GetBloodCooldown(float baseCooldown)
+    {
+        return Mathf.Max(0.05f, baseCooldown * BloodCooldownMultiplier);
+    }
+
+    public float GetBloodDamageInterval(float baseInterval)
+    {
+        return Mathf.Max(0.01f, baseInterval * BloodDamageIntervalMultiplier);
+    }
+
     private void ApplyEffect(UpgradeData upgrade)
     {
         float percentageMultiplier = 1f + Mathf.Max(0f, upgrade.value);
@@ -140,6 +177,24 @@ public class PlayerUpgradeStats : MonoBehaviour
                 break;
             case UpgradeType.BallAttackSpeed:
                 BallCooldownMultiplier *= attackSpeedMultiplier;
+                break;
+            case UpgradeType.BloodDamage:
+                BloodDamageMultiplier *= percentageMultiplier;
+                break;
+            case UpgradeType.BloodRadius:
+                BloodRadiusMultiplier *= percentageMultiplier;
+                break;
+            case UpgradeType.BloodPull:
+                BloodPullMultiplier *= percentageMultiplier;
+                break;
+            case UpgradeType.BloodDuration:
+                BloodDurationBonus += Mathf.Max(0f, upgrade.value);
+                break;
+            case UpgradeType.BloodCooldown:
+                BloodCooldownMultiplier *= attackSpeedMultiplier;
+                break;
+            case UpgradeType.BloodTickRate:
+                BloodDamageIntervalMultiplier *= attackSpeedMultiplier;
                 break;
             case UpgradeType.PlayerMaxHealth:
                 MaxHealthBonus += Mathf.Max(0f, upgrade.value);

@@ -38,6 +38,7 @@ public class PlayerStatsUI : MonoBehaviour
     private PlayerData playerData;
     private Weapon areaWeapon;
     private BallWeapon ballWeapon;
+    private BloodWeapon bloodWeapon;
     private AreaWeaponData areaWeaponData;
     private BallProjectileData ballProjectileData;
     private float refreshTimer;
@@ -166,6 +167,7 @@ public class PlayerStatsUI : MonoBehaviour
             playerData = player.Data;
             areaWeapon = player.GetComponentInChildren<Weapon>(true);
             ballWeapon = player.GetComponentInChildren<BallWeapon>(true);
+            bloodWeapon = player.GetComponentInChildren<BloodWeapon>(true);
             areaWeaponData = GetAreaData(areaWeapon);
             ballProjectileData = GetBallData(ballWeapon);
             skillGridDirty = true;
@@ -230,6 +232,8 @@ public class PlayerStatsUI : MonoBehaviour
             requiredSlots++;
         if (ballWeapon != null)
             requiredSlots++;
+        if (bloodWeapon != null)
+            requiredSlots++;
 
         while (skillSlots.Count < requiredSlots && skillSlotPrefab != null)
         {
@@ -264,6 +268,19 @@ public class PlayerStatsUI : MonoBehaviour
             slotIndex++;
         }
 
+        if (bloodWeapon != null && slotIndex < skillSlots.Count)
+        {
+            skillSlots[slotIndex].Configure(
+                PlayerSkillType.Blood,
+                player,
+                playerUpgradeStats == null
+                    ? 1
+                    : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Blood),
+                skillTooltip,
+                GetBloodIcon());
+            slotIndex++;
+        }
+
         for (int i = slotIndex; i < skillSlots.Count; i++)
             skillSlots[i].gameObject.SetActive(false);
 
@@ -283,6 +300,10 @@ public class PlayerStatsUI : MonoBehaviour
             ? 0
             : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Ball));
         signature = signature * 31 + (ballWeapon == null ? 0 : ballWeapon.ProjectileCount);
+        signature = signature * 31 + (bloodWeapon == null ? 0 : 1);
+        signature = signature * 31 + (playerUpgradeStats == null
+            ? 0
+            : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Blood));
         return signature;
     }
 
@@ -301,6 +322,15 @@ public class PlayerStatsUI : MonoBehaviour
             return null;
 
         return ballWeapon.ProjectilePrefab
+            .GetComponentInChildren<SpriteRenderer>(true)?.sprite;
+    }
+
+    private Sprite GetBloodIcon()
+    {
+        if (bloodWeapon == null || bloodWeapon.BloodAttackPrefab == null)
+            return null;
+
+        return bloodWeapon.BloodAttackPrefab
             .GetComponentInChildren<SpriteRenderer>(true)?.sprite;
     }
 

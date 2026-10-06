@@ -6,7 +6,8 @@ using UnityEngine.UI;
 public enum PlayerSkillType
 {
     Area,
-    Ball
+    Ball,
+    Blood
 }
 
 public class SkillSlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler

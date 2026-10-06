@@ -12,6 +12,12 @@ public enum UpgradeType
     BallSpeed,
     BallSize,
     BallAttackSpeed,
+    BloodDamage,
+    BloodRadius,
+    BloodPull,
+    BloodDuration,
+    BloodCooldown,
+    BloodTickRate,
     PlayerMaxHealth,
     PlayerMoveSpeed,
     PlayerGlobalDamage
@@ -21,7 +27,8 @@ public enum UpgradeTargetWeapon
 {
     None,
     Area,
-    Ball
+    Ball,
+    Blood
 }
 
 [CreateAssetMenu(fileName = "newUpgradeData", menuName = "Data/Upgrade Data")]

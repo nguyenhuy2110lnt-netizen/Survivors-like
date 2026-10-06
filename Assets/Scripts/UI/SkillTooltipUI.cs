@@ -67,14 +67,19 @@ public class SkillTooltipUI : MonoBehaviour
         BallWeapon ballWeapon = player == null
             ? null
             : player.GetComponentInChildren<BallWeapon>(true);
+        BloodWeapon bloodWeapon = player == null
+            ? null
+            : player.GetComponentInChildren<BloodWeapon>(true);
 
         AreaWeaponData areaData = GetAreaData(areaWeapon);
         BallProjectileData ballData = GetBallData(ballWeapon);
 
         if (slot.SkillType == PlayerSkillType.Area)
             PopulateArea(player, upgrades, areaWeapon, areaData);
-        else
+        else if (slot.SkillType == PlayerSkillType.Ball)
             PopulateBall(player, upgrades, ballWeapon, ballData);
+        else
+            PopulateBlood(player, upgrades, bloodWeapon);
 
         if (rectTransform != null)
             LayoutRebuilder.ForceRebuildLayoutImmediate(rectTransform);
@@ -195,6 +200,38 @@ public class SkillTooltipUI : MonoBehaviour
             $"Ball Speed: {speed:0.0}\n" +
             $"Ball Size: {sizeMultiplier:0.00}x\n" +
             $"Cooldown: {(ballWeapon == null ? 0f : ballWeapon.Cooldown):0.00}s";
+    }
+
+    private void PopulateBlood(
+        Player player,
+        PlayerUpgradeStats upgrades,
+        BloodWeapon bloodWeapon)
+    {
+        if (skillNameText != null)
+            skillNameText.text = "BLOOD WEAPON";
+
+        if (skillLevelText != null)
+            skillLevelText.text = $"Lv.{GetSkillLevel(upgrades, UpgradeTargetWeapon.Blood)}";
+
+        if (descriptionText != null)
+            descriptionText.text = "Pulls nearby enemies inward and damages them over time.";
+
+        if (statsText == null)
+            return;
+
+        if (bloodWeapon == null || bloodWeapon.Data == null)
+        {
+            statsText.text = "Not configured";
+            return;
+        }
+
+        statsText.text =
+            $"Damage: {bloodWeapon.Damage:0.0}\n" +
+            $"Cooldown: {bloodWeapon.Cooldown:0.00}s\n" +
+            $"Radius: {bloodWeapon.Radius:0.00}\n" +
+            $"Duration: {bloodWeapon.Duration:0.00}s\n" +
+            $"Damage Interval: {bloodWeapon.DamageInterval:0.00}s\n" +
+            $"Pull Strength: {bloodWeapon.PullStrength:0.00}";
     }
 
     private void UpdatePosition()
