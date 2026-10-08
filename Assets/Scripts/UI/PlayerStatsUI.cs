@@ -39,6 +39,8 @@ public class PlayerStatsUI : MonoBehaviour
     private Weapon areaWeapon;
     private BallWeapon ballWeapon;
     private BloodWeapon bloodWeapon;
+    private LightningWeapon lightningWeapon;
+    private Lightning2Weapon lightning2Weapon;
     private AreaWeaponData areaWeaponData;
     private BallProjectileData ballProjectileData;
     private float refreshTimer;
@@ -168,6 +170,8 @@ public class PlayerStatsUI : MonoBehaviour
             areaWeapon = player.GetComponentInChildren<Weapon>(true);
             ballWeapon = player.GetComponentInChildren<BallWeapon>(true);
             bloodWeapon = player.GetComponentInChildren<BloodWeapon>(true);
+            lightningWeapon = player.GetComponentInChildren<LightningWeapon>(true);
+            lightning2Weapon = player.GetComponentInChildren<Lightning2Weapon>(true);
             areaWeaponData = GetAreaData(areaWeapon);
             ballProjectileData = GetBallData(ballWeapon);
             skillGridDirty = true;
@@ -234,6 +238,10 @@ public class PlayerStatsUI : MonoBehaviour
             requiredSlots++;
         if (bloodWeapon != null)
             requiredSlots++;
+        if (lightningWeapon != null)
+            requiredSlots++;
+        if (lightning2Weapon != null)
+            requiredSlots++;
 
         while (skillSlots.Count < requiredSlots && skillSlotPrefab != null)
         {
@@ -281,6 +289,32 @@ public class PlayerStatsUI : MonoBehaviour
             slotIndex++;
         }
 
+        if (lightningWeapon != null && slotIndex < skillSlots.Count)
+        {
+            skillSlots[slotIndex].Configure(
+                PlayerSkillType.Lightning,
+                player,
+                playerUpgradeStats == null
+                    ? 1
+                    : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Lightning),
+                skillTooltip,
+                GetLightningIcon());
+            slotIndex++;
+        }
+
+        if (lightning2Weapon != null && slotIndex < skillSlots.Count)
+        {
+            skillSlots[slotIndex].Configure(
+                PlayerSkillType.Lightning2,
+                player,
+                playerUpgradeStats == null
+                    ? 1
+                    : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Lightning2),
+                skillTooltip,
+                GetLightning2Icon());
+            slotIndex++;
+        }
+
         for (int i = slotIndex; i < skillSlots.Count; i++)
             skillSlots[i].gameObject.SetActive(false);
 
@@ -304,6 +338,14 @@ public class PlayerStatsUI : MonoBehaviour
         signature = signature * 31 + (playerUpgradeStats == null
             ? 0
             : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Blood));
+        signature = signature * 31 + (lightningWeapon == null ? 0 : 1);
+        signature = signature * 31 + (playerUpgradeStats == null
+            ? 0
+            : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Lightning));
+        signature = signature * 31 + (lightning2Weapon == null ? 0 : 1);
+        signature = signature * 31 + (playerUpgradeStats == null
+            ? 0
+            : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Lightning2));
         return signature;
     }
 
@@ -331,6 +373,24 @@ public class PlayerStatsUI : MonoBehaviour
             return null;
 
         return bloodWeapon.BloodAttackPrefab
+            .GetComponentInChildren<SpriteRenderer>(true)?.sprite;
+    }
+
+    private Sprite GetLightningIcon()
+    {
+        if (lightningWeapon == null || lightningWeapon.LightningEffectPrefab == null)
+            return null;
+
+        return lightningWeapon.LightningEffectPrefab
+            .GetComponentInChildren<SpriteRenderer>(true)?.sprite;
+    }
+
+    private Sprite GetLightning2Icon()
+    {
+        if (lightning2Weapon == null || lightning2Weapon.StrikePrefab == null)
+            return null;
+
+        return lightning2Weapon.StrikePrefab
             .GetComponentInChildren<SpriteRenderer>(true)?.sprite;
     }
 

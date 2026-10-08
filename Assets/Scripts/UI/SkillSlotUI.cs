@@ -7,7 +7,9 @@ public enum PlayerSkillType
 {
     Area,
     Ball,
-    Blood
+    Blood,
+    Lightning,
+    Lightning2
 }
 
 public class SkillSlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler

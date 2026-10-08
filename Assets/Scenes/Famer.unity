@@ -210,6 +210,8 @@ GameObject:
   - component: {fileID: 210593513}
   - component: {fileID: 210593514}
   - component: {fileID: 210593515}
+  - component: {fileID: 210593516}
+  - component: {fileID: 210593517}
   m_Layer: 6
   m_Name: Weapons
   m_TagString: Untagged
@@ -282,6 +284,42 @@ MonoBehaviour:
   bloodProjectilePrefab: {fileID: 7123456789012345678, guid: a0b1c2d3e4f5061728394a5b6c7d8e9f, type: 3}
   bloodAttackPrefab: {fileID: 6247189034567890123, guid: 9f0a4d5e7c3b6182bd9e0f123456789a, type: 3}
   bloodWeaponData: {fileID: 11400000, guid: d4e5f6a7b8c90123456789abcdef0123, type: 2}
+  enemyLayer:
+    serializedVersion: 2
+    m_Bits: 128
+  fireImmediately: 1
+--- !u!114 &210593516
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 210593511}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a62b1f0424f4d1d9af1b8405020c711, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LightningWeapon
+  lightningWeaponData: {fileID: 11400000, guid: 4d95e42175627a40cd24eb738353fa44, type: 2}
+  lightningEffectPrefab: {fileID: 8350241202765409131, guid: 5ea6f53286738b51de35fc8494640b55, type: 3}
+  enemyLayer:
+    serializedVersion: 2
+    m_Bits: 128
+  fireImmediately: 1
+--- !u!114 &210593517
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 210593511}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15b9711fa46f453ab8d239d2448864ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Lightning2Weapon
+  lightning2WeaponData: {fileID: 11400000, guid: c0d45d2739b744aaae9729a3a542e0f8, type: 2}
+  strikePrefab: {fileID: 8320000000000000001, guid: a8a4313d14de4a5ea9dc8e5ca6fa298a, type: 3}
   enemyLayer:
     serializedVersion: 2
     m_Bits: 128

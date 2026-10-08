@@ -70,6 +70,12 @@ public class SkillTooltipUI : MonoBehaviour
         BloodWeapon bloodWeapon = player == null
             ? null
             : player.GetComponentInChildren<BloodWeapon>(true);
+        LightningWeapon lightningWeapon = player == null
+            ? null
+            : player.GetComponentInChildren<LightningWeapon>(true);
+        Lightning2Weapon lightning2Weapon = player == null
+            ? null
+            : player.GetComponentInChildren<Lightning2Weapon>(true);
 
         AreaWeaponData areaData = GetAreaData(areaWeapon);
         BallProjectileData ballData = GetBallData(ballWeapon);
@@ -78,8 +84,12 @@ public class SkillTooltipUI : MonoBehaviour
             PopulateArea(player, upgrades, areaWeapon, areaData);
         else if (slot.SkillType == PlayerSkillType.Ball)
             PopulateBall(player, upgrades, ballWeapon, ballData);
-        else
+        else if (slot.SkillType == PlayerSkillType.Blood)
             PopulateBlood(player, upgrades, bloodWeapon);
+        else if (slot.SkillType == PlayerSkillType.Lightning)
+            PopulateLightning(upgrades, lightningWeapon);
+        else
+            PopulateLightning2(upgrades, lightning2Weapon);
 
         if (rectTransform != null)
             LayoutRebuilder.ForceRebuildLayoutImmediate(rectTransform);
@@ -232,6 +242,68 @@ public class SkillTooltipUI : MonoBehaviour
             $"Duration: {bloodWeapon.Duration:0.00}s\n" +
             $"Damage Interval: {bloodWeapon.DamageInterval:0.00}s\n" +
             $"Pull Strength: {bloodWeapon.PullStrength:0.00}";
+    }
+
+    private void PopulateLightning(
+        PlayerUpgradeStats upgrades,
+        LightningWeapon lightningWeapon)
+    {
+        if (skillNameText != null)
+            skillNameText.text = "LIGHTNING WEAPON";
+
+        if (skillLevelText != null)
+            skillLevelText.text = $"Lv.{GetSkillLevel(upgrades, UpgradeTargetWeapon.Lightning)}";
+
+        if (descriptionText != null)
+            descriptionText.text = "Strikes the nearest enemy, then chains to nearby enemies.";
+
+        if (statsText == null)
+            return;
+
+        if (lightningWeapon == null || lightningWeapon.Data == null)
+        {
+            statsText.text = "Not configured";
+            return;
+        }
+
+        statsText.text =
+            $"Damage: {lightningWeapon.Damage:0.0}\n" +
+            $"Max Targets: {lightningWeapon.MaxTargets}\n" +
+            $"Target Range: {lightningWeapon.TargetRange:0.00}\n" +
+            $"Cooldown: {lightningWeapon.Cooldown:0.00}s\n" +
+            $"Chain Delay: {lightningWeapon.ChainDelay:0.00}s\n" +
+            $"Damage Reduction: {lightningWeapon.DamageReductionPerJump:P0} per jump";
+    }
+
+    private void PopulateLightning2(
+        PlayerUpgradeStats upgrades,
+        Lightning2Weapon lightning2Weapon)
+    {
+        if (skillNameText != null)
+            skillNameText.text = "THUNDER STRIKE";
+
+        if (skillLevelText != null)
+            skillLevelText.text = $"Lv.{GetSkillLevel(upgrades, UpgradeTargetWeapon.Lightning2)}";
+
+        if (descriptionText != null)
+            descriptionText.text = "Calls down lightning on the nearest enemy, damaging enemies around the impact.";
+
+        if (statsText == null)
+            return;
+
+        if (lightning2Weapon == null || lightning2Weapon.Data == null)
+        {
+            statsText.text = "Not configured";
+            return;
+        }
+
+        statsText.text =
+            $"Damage: {lightning2Weapon.Damage:0.0}\n" +
+            $"Impact Radius: {lightning2Weapon.ImpactRadius:0.00}\n" +
+            $"Target Range: {lightning2Weapon.TargetRange:0.00}\n" +
+            $"Strikes: {lightning2Weapon.StrikeCount}\n" +
+            $"Strike Interval: {lightning2Weapon.StrikeInterval:0.00}s\n" +
+            $"Cooldown: {lightning2Weapon.Cooldown:0.00}s";
     }
 
     private void UpdatePosition()

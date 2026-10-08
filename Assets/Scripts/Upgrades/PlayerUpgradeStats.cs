@@ -25,6 +25,19 @@ public class PlayerUpgradeStats : MonoBehaviour
     public float BloodCooldownMultiplier { get; private set; } = 1f;
     public float BloodDamageIntervalMultiplier { get; private set; } = 1f;
 
+    public float LightningDamageMultiplier { get; private set; } = 1f;
+    public float LightningCooldownMultiplier { get; private set; } = 1f;
+    public float LightningChainDelayMultiplier { get; private set; } = 1f;
+    public float LightningRangeMultiplier { get; private set; } = 1f;
+    public int LightningTargetBonus { get; private set; }
+
+    public float Lightning2DamageMultiplier { get; private set; } = 1f;
+    public float Lightning2RadiusMultiplier { get; private set; } = 1f;
+    public float Lightning2CooldownMultiplier { get; private set; } = 1f;
+    public float Lightning2StrikeIntervalMultiplier { get; private set; } = 1f;
+    public float Lightning2RangeMultiplier { get; private set; } = 1f;
+    public int Lightning2StrikeCountBonus { get; private set; }
+
     public float MaxHealthBonus { get; private set; }
     public float MovementSpeedMultiplier { get; private set; } = 1f;
     public float GlobalDamageMultiplier { get; private set; } = 1f;
@@ -141,6 +154,61 @@ public class PlayerUpgradeStats : MonoBehaviour
         return Mathf.Max(0.01f, baseInterval * BloodDamageIntervalMultiplier);
     }
 
+    public float GetLightningDamage(float baseDamage)
+    {
+        return baseDamage * LightningDamageMultiplier * GlobalDamageMultiplier;
+    }
+
+    public float GetLightningCooldown(float baseCooldown)
+    {
+        return Mathf.Max(0.05f, baseCooldown * LightningCooldownMultiplier);
+    }
+
+    public float GetLightningChainDelay(float baseDelay)
+    {
+        return Mathf.Max(0f, baseDelay * LightningChainDelayMultiplier);
+    }
+
+    public float GetLightningRange(float baseRange)
+    {
+        return Mathf.Max(0.01f, baseRange * LightningRangeMultiplier);
+    }
+
+    public int GetLightningTargetCount(int baseCount)
+    {
+        return Mathf.Max(1, baseCount + LightningTargetBonus);
+    }
+
+    public float GetLightning2Damage(float baseDamage)
+    {
+        return baseDamage * Lightning2DamageMultiplier * GlobalDamageMultiplier;
+    }
+
+    public float GetLightning2Radius(float baseRadius)
+    {
+        return Mathf.Max(0.01f, baseRadius * Lightning2RadiusMultiplier);
+    }
+
+    public float GetLightning2Cooldown(float baseCooldown)
+    {
+        return Mathf.Max(0.05f, baseCooldown * Lightning2CooldownMultiplier);
+    }
+
+    public int GetLightning2StrikeCount(int baseCount)
+    {
+        return Mathf.Max(1, baseCount + Lightning2StrikeCountBonus);
+    }
+
+    public float GetLightning2StrikeInterval(float baseInterval)
+    {
+        return Mathf.Max(0f, baseInterval * Lightning2StrikeIntervalMultiplier);
+    }
+
+    public float GetLightning2Range(float baseRange)
+    {
+        return Mathf.Max(0.01f, baseRange * Lightning2RangeMultiplier);
+    }
+
     private void ApplyEffect(UpgradeData upgrade)
     {
         float percentageMultiplier = 1f + Mathf.Max(0f, upgrade.value);
@@ -195,6 +263,39 @@ public class PlayerUpgradeStats : MonoBehaviour
                 break;
             case UpgradeType.BloodTickRate:
                 BloodDamageIntervalMultiplier *= attackSpeedMultiplier;
+                break;
+            case UpgradeType.LightningDamage:
+                LightningDamageMultiplier *= percentageMultiplier;
+                break;
+            case UpgradeType.LightningTargets:
+                LightningTargetBonus += Mathf.Max(1, Mathf.RoundToInt(upgrade.value));
+                break;
+            case UpgradeType.LightningAttackSpeed:
+                LightningCooldownMultiplier *= attackSpeedMultiplier;
+                break;
+            case UpgradeType.LightningChainSpeed:
+                LightningChainDelayMultiplier *= attackSpeedMultiplier;
+                break;
+            case UpgradeType.LightningRange:
+                LightningRangeMultiplier *= percentageMultiplier;
+                break;
+            case UpgradeType.Lightning2Damage:
+                Lightning2DamageMultiplier *= percentageMultiplier;
+                break;
+            case UpgradeType.Lightning2Radius:
+                Lightning2RadiusMultiplier *= percentageMultiplier;
+                break;
+            case UpgradeType.Lightning2AttackSpeed:
+                Lightning2CooldownMultiplier *= attackSpeedMultiplier;
+                break;
+            case UpgradeType.Lightning2StrikeCount:
+                Lightning2StrikeCountBonus += Mathf.Max(1, Mathf.RoundToInt(upgrade.value));
+                break;
+            case UpgradeType.Lightning2StrikeSpeed:
+                Lightning2StrikeIntervalMultiplier *= attackSpeedMultiplier;
+                break;
+            case UpgradeType.Lightning2Range:
+                Lightning2RangeMultiplier *= percentageMultiplier;
                 break;
             case UpgradeType.PlayerMaxHealth:
                 MaxHealthBonus += Mathf.Max(0f, upgrade.value);

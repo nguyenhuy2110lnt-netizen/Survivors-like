@@ -20,7 +20,18 @@ public enum UpgradeType
     BloodTickRate,
     PlayerMaxHealth,
     PlayerMoveSpeed,
-    PlayerGlobalDamage
+    PlayerGlobalDamage,
+    LightningDamage,
+    LightningTargets,
+    LightningAttackSpeed,
+    LightningChainSpeed,
+    LightningRange,
+    Lightning2Damage,
+    Lightning2Radius,
+    Lightning2AttackSpeed,
+    Lightning2StrikeCount,
+    Lightning2StrikeSpeed,
+    Lightning2Range
 }
 
 public enum UpgradeTargetWeapon
@@ -28,7 +39,9 @@ public enum UpgradeTargetWeapon
     None,
     Area,
     Ball,
-    Blood
+    Blood,
+    Lightning,
+    Lightning2
 }
 
 [CreateAssetMenu(fileName = "newUpgradeData", menuName = "Data/Upgrade Data")]
