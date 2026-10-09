@@ -38,6 +38,14 @@ public class PlayerUpgradeStats : MonoBehaviour
     public float Lightning2RangeMultiplier { get; private set; } = 1f;
     public int Lightning2StrikeCountBonus { get; private set; }
 
+    public float SwordDamageMultiplier { get; private set; } = 1f;
+    public float SwordRangeMultiplier { get; private set; } = 1f;
+    public float SwordCooldownMultiplier { get; private set; } = 1f;
+    public float SwordAnimationSpeedMultiplier { get; private set; } = 1f;
+    public float SwordArcBonus { get; private set; }
+    public float SwordKnockbackMultiplier { get; private set; } = 1f;
+    public float SwordFinisherMultiplier { get; private set; } = 1f;
+
     public float MaxHealthBonus { get; private set; }
     public float MovementSpeedMultiplier { get; private set; } = 1f;
     public float GlobalDamageMultiplier { get; private set; } = 1f;
@@ -209,6 +217,41 @@ public class PlayerUpgradeStats : MonoBehaviour
         return Mathf.Max(0.01f, baseRange * Lightning2RangeMultiplier);
     }
 
+    public float GetSwordDamage(float baseDamage)
+    {
+        return Mathf.Max(0f, baseDamage * SwordDamageMultiplier * GlobalDamageMultiplier);
+    }
+
+    public float GetSwordRange(float baseRange)
+    {
+        return Mathf.Max(0.01f, baseRange * SwordRangeMultiplier);
+    }
+
+    public float GetSwordCooldown(float baseCooldown)
+    {
+        return Mathf.Max(0.05f, baseCooldown * SwordCooldownMultiplier);
+    }
+
+    public float GetSwordAnimationSpeed(float baseSpeed)
+    {
+        return Mathf.Max(0.1f, baseSpeed * SwordAnimationSpeedMultiplier);
+    }
+
+    public float GetSwordArc(float baseArc)
+    {
+        return Mathf.Clamp(baseArc + SwordArcBonus, 1f, 360f);
+    }
+
+    public float GetSwordKnockback(float baseStrength)
+    {
+        return Mathf.Max(0f, baseStrength * SwordKnockbackMultiplier);
+    }
+
+    public float GetSwordFinisherMultiplier(float baseMultiplier)
+    {
+        return Mathf.Max(1f, baseMultiplier * SwordFinisherMultiplier);
+    }
+
     private void ApplyEffect(UpgradeData upgrade)
     {
         float percentageMultiplier = 1f + Mathf.Max(0f, upgrade.value);
@@ -296,6 +339,27 @@ public class PlayerUpgradeStats : MonoBehaviour
                 break;
             case UpgradeType.Lightning2Range:
                 Lightning2RangeMultiplier *= percentageMultiplier;
+                break;
+            case UpgradeType.SwordDamage:
+                SwordDamageMultiplier *= percentageMultiplier;
+                break;
+            case UpgradeType.SwordRange:
+                SwordRangeMultiplier *= percentageMultiplier;
+                break;
+            case UpgradeType.SwordCooldown:
+                SwordCooldownMultiplier *= attackSpeedMultiplier;
+                break;
+            case UpgradeType.SwordAttackSpeed:
+                SwordAnimationSpeedMultiplier *= percentageMultiplier;
+                break;
+            case UpgradeType.SwordArc:
+                SwordArcBonus += Mathf.Max(0f, upgrade.value);
+                break;
+            case UpgradeType.SwordKnockback:
+                SwordKnockbackMultiplier *= percentageMultiplier;
+                break;
+            case UpgradeType.SwordFinisher:
+                SwordFinisherMultiplier *= percentageMultiplier;
                 break;
             case UpgradeType.PlayerMaxHealth:
                 MaxHealthBonus += Mathf.Max(0f, upgrade.value);

@@ -76,6 +76,9 @@ public class SkillTooltipUI : MonoBehaviour
         Lightning2Weapon lightning2Weapon = player == null
             ? null
             : player.GetComponentInChildren<Lightning2Weapon>(true);
+        SwordWeapon swordWeapon = player == null
+            ? null
+            : player.GetComponentInChildren<SwordWeapon>(true);
 
         AreaWeaponData areaData = GetAreaData(areaWeapon);
         BallProjectileData ballData = GetBallData(ballWeapon);
@@ -88,8 +91,10 @@ public class SkillTooltipUI : MonoBehaviour
             PopulateBlood(player, upgrades, bloodWeapon);
         else if (slot.SkillType == PlayerSkillType.Lightning)
             PopulateLightning(upgrades, lightningWeapon);
-        else
+        else if (slot.SkillType == PlayerSkillType.Lightning2)
             PopulateLightning2(upgrades, lightning2Weapon);
+        else
+            PopulateSword(upgrades, swordWeapon);
 
         if (rectTransform != null)
             LayoutRebuilder.ForceRebuildLayoutImmediate(rectTransform);
@@ -304,6 +309,37 @@ public class SkillTooltipUI : MonoBehaviour
             $"Strikes: {lightning2Weapon.StrikeCount}\n" +
             $"Strike Interval: {lightning2Weapon.StrikeInterval:0.00}s\n" +
             $"Cooldown: {lightning2Weapon.Cooldown:0.00}s";
+    }
+
+    private void PopulateSword(PlayerUpgradeStats upgrades, SwordWeapon swordWeapon)
+    {
+        if (skillNameText != null)
+            skillNameText.text = "SWORD SLASH";
+
+        if (skillLevelText != null)
+            skillLevelText.text = $"Lv.{GetSkillLevel(upgrades, UpgradeTargetWeapon.Sword)}";
+
+        if (descriptionText != null)
+            descriptionText.text = "Performs a four-hit directional sword combo against nearby enemies.";
+
+        if (statsText == null)
+            return;
+
+        if (swordWeapon == null || swordWeapon.Data == null)
+        {
+            statsText.text = "Not configured";
+            return;
+        }
+
+        statsText.text =
+            $"Damage: {swordWeapon.Damage:0.0}\n" +
+            $"Attack Range: {swordWeapon.AttackRange:0.00}\n" +
+            $"Slash Arc: {swordWeapon.SlashArc:0}°\n" +
+            $"Attack Cooldown: {swordWeapon.ComboCooldown:0.00}s\n" +
+            $"Slash Interval: {swordWeapon.SlashInterval:0.00}s\n" +
+            $"Animation Speed: {swordWeapon.AnimationSpeed:0.00}x\n" +
+            $"Final Slash Damage: {swordWeapon.FinalSlashDamageMultiplier:0.00}x\n" +
+            $"Finisher Knockback: {swordWeapon.KnockbackStrength:0.00}";
     }
 
     private void UpdatePosition()

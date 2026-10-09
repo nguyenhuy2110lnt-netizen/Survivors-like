@@ -41,6 +41,7 @@ public class PlayerStatsUI : MonoBehaviour
     private BloodWeapon bloodWeapon;
     private LightningWeapon lightningWeapon;
     private Lightning2Weapon lightning2Weapon;
+    private SwordWeapon swordWeapon;
     private AreaWeaponData areaWeaponData;
     private BallProjectileData ballProjectileData;
     private float refreshTimer;
@@ -172,6 +173,7 @@ public class PlayerStatsUI : MonoBehaviour
             bloodWeapon = player.GetComponentInChildren<BloodWeapon>(true);
             lightningWeapon = player.GetComponentInChildren<LightningWeapon>(true);
             lightning2Weapon = player.GetComponentInChildren<Lightning2Weapon>(true);
+            swordWeapon = player.GetComponentInChildren<SwordWeapon>(true);
             areaWeaponData = GetAreaData(areaWeapon);
             ballProjectileData = GetBallData(ballWeapon);
             skillGridDirty = true;
@@ -241,6 +243,8 @@ public class PlayerStatsUI : MonoBehaviour
         if (lightningWeapon != null)
             requiredSlots++;
         if (lightning2Weapon != null)
+            requiredSlots++;
+        if (swordWeapon != null)
             requiredSlots++;
 
         while (skillSlots.Count < requiredSlots && skillSlotPrefab != null)
@@ -315,6 +319,19 @@ public class PlayerStatsUI : MonoBehaviour
             slotIndex++;
         }
 
+        if (swordWeapon != null && slotIndex < skillSlots.Count)
+        {
+            skillSlots[slotIndex].Configure(
+                PlayerSkillType.Sword,
+                player,
+                playerUpgradeStats == null
+                    ? 1
+                    : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Sword),
+                skillTooltip,
+                GetSwordIcon());
+            slotIndex++;
+        }
+
         for (int i = slotIndex; i < skillSlots.Count; i++)
             skillSlots[i].gameObject.SetActive(false);
 
@@ -346,6 +363,10 @@ public class PlayerStatsUI : MonoBehaviour
         signature = signature * 31 + (playerUpgradeStats == null
             ? 0
             : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Lightning2));
+        signature = signature * 31 + (swordWeapon == null ? 0 : 1);
+        signature = signature * 31 + (playerUpgradeStats == null
+            ? 0
+            : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Sword));
         return signature;
     }
 
@@ -392,6 +413,14 @@ public class PlayerStatsUI : MonoBehaviour
 
         return lightning2Weapon.StrikePrefab
             .GetComponentInChildren<SpriteRenderer>(true)?.sprite;
+    }
+
+    private Sprite GetSwordIcon()
+    {
+        if (swordWeapon == null || swordWeapon.SlashPrefab == null)
+            return null;
+
+        return swordWeapon.SlashPrefab.GetComponentInChildren<SpriteRenderer>(true)?.sprite;
     }
 
     private void SubscribeToUpgradeStats()

@@ -212,6 +212,7 @@ GameObject:
   - component: {fileID: 210593515}
   - component: {fileID: 210593516}
   - component: {fileID: 210593517}
+  - component: {fileID: 210593518}
   m_Layer: 6
   m_Name: Weapons
   m_TagString: Untagged
@@ -324,6 +325,25 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 128
   fireImmediately: 1
+--- !u!114 &210593518
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 210593511}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2d9000000000000000000000000000b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SwordWeapon
+  swordWeaponData: {fileID: 11400000, guid: e2d90000000000000000000000000004, type: 2}
+  slashPrefab: {fileID: 950000000000000001, guid: e2d90000000000000000000000000206, type: 3}
+  enemyLayer:
+    serializedVersion: 2
+    m_Bits: 128
+  fireImmediately: 1
+  acquireRetryInterval: 0.2
 --- !u!1 &264362212
 GameObject:
   m_ObjectHideFlags: 0

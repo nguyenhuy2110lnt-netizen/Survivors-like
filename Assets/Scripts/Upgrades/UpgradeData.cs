@@ -31,7 +31,14 @@ public enum UpgradeType
     Lightning2AttackSpeed,
     Lightning2StrikeCount,
     Lightning2StrikeSpeed,
-    Lightning2Range
+    Lightning2Range,
+    SwordDamage,
+    SwordRange,
+    SwordCooldown,
+    SwordAttackSpeed,
+    SwordArc,
+    SwordKnockback,
+    SwordFinisher
 }
 
 public enum UpgradeTargetWeapon
@@ -41,7 +48,8 @@ public enum UpgradeTargetWeapon
     Ball,
     Blood,
     Lightning,
-    Lightning2
+    Lightning2,
+    Sword
 }
 
 [CreateAssetMenu(fileName = "newUpgradeData", menuName = "Data/Upgrade Data")]
