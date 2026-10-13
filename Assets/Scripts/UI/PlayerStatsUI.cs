@@ -39,6 +39,7 @@ public class PlayerStatsUI : MonoBehaviour
     private Weapon areaWeapon;
     private BallWeapon ballWeapon;
     private BloodWeapon bloodWeapon;
+    private BloodAreaWeapon bloodAreaWeapon;
     private LightningWeapon lightningWeapon;
     private Lightning2Weapon lightning2Weapon;
     private SwordWeapon swordWeapon;
@@ -171,6 +172,7 @@ public class PlayerStatsUI : MonoBehaviour
             areaWeapon = player.GetComponentInChildren<Weapon>(true);
             ballWeapon = player.GetComponentInChildren<BallWeapon>(true);
             bloodWeapon = player.GetComponentInChildren<BloodWeapon>(true);
+            bloodAreaWeapon = player.GetComponentInChildren<BloodAreaWeapon>(true);
             lightningWeapon = player.GetComponentInChildren<LightningWeapon>(true);
             lightning2Weapon = player.GetComponentInChildren<Lightning2Weapon>(true);
             swordWeapon = player.GetComponentInChildren<SwordWeapon>(true);
@@ -240,6 +242,8 @@ public class PlayerStatsUI : MonoBehaviour
             requiredSlots++;
         if (bloodWeapon != null)
             requiredSlots++;
+        if (bloodAreaWeapon != null)
+            requiredSlots++;
         if (lightningWeapon != null)
             requiredSlots++;
         if (lightning2Weapon != null)
@@ -290,6 +294,19 @@ public class PlayerStatsUI : MonoBehaviour
                     : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Blood),
                 skillTooltip,
                 GetBloodIcon());
+            slotIndex++;
+        }
+
+        if (bloodAreaWeapon != null && slotIndex < skillSlots.Count)
+        {
+            skillSlots[slotIndex].Configure(
+                PlayerSkillType.BloodArea,
+                player,
+                playerUpgradeStats == null
+                    ? 1
+                    : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.BloodArea),
+                skillTooltip,
+                GetBloodAreaIcon());
             slotIndex++;
         }
 
@@ -355,6 +372,10 @@ public class PlayerStatsUI : MonoBehaviour
         signature = signature * 31 + (playerUpgradeStats == null
             ? 0
             : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Blood));
+        signature = signature * 31 + (bloodAreaWeapon == null ? 0 : 1);
+        signature = signature * 31 + (playerUpgradeStats == null
+            ? 0
+            : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.BloodArea));
         signature = signature * 31 + (lightningWeapon == null ? 0 : 1);
         signature = signature * 31 + (playerUpgradeStats == null
             ? 0
@@ -395,6 +416,11 @@ public class PlayerStatsUI : MonoBehaviour
 
         return bloodWeapon.BloodAttackPrefab
             .GetComponentInChildren<SpriteRenderer>(true)?.sprite;
+    }
+
+    private Sprite GetBloodAreaIcon()
+    {
+        return bloodAreaWeapon == null ? null : bloodAreaWeapon.Icon;
     }
 
     private Sprite GetLightningIcon()

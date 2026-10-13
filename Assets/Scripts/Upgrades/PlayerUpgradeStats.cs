@@ -25,6 +25,14 @@ public class PlayerUpgradeStats : MonoBehaviour
     public float BloodCooldownMultiplier { get; private set; } = 1f;
     public float BloodDamageIntervalMultiplier { get; private set; } = 1f;
 
+    public float BloodAreaDamageMultiplier { get; private set; } = 1f;
+    public float BloodAreaRadiusMultiplier { get; private set; } = 1f;
+    public float BloodAreaDurationBonus { get; private set; }
+    public float BloodAreaCooldownMultiplier { get; private set; } = 1f;
+    public float BloodAreaDamageIntervalMultiplier { get; private set; } = 1f;
+    public float BloodAreaSlowBonus { get; private set; }
+    public int BloodAreaCountBonus { get; private set; }
+
     public float LightningDamageMultiplier { get; private set; } = 1f;
     public float LightningCooldownMultiplier { get; private set; } = 1f;
     public float LightningChainDelayMultiplier { get; private set; } = 1f;
@@ -160,6 +168,42 @@ public class PlayerUpgradeStats : MonoBehaviour
     public float GetBloodDamageInterval(float baseInterval)
     {
         return Mathf.Max(0.01f, baseInterval * BloodDamageIntervalMultiplier);
+    }
+
+    public float GetBloodAreaDamage(float baseDamage)
+    {
+        return baseDamage * BloodAreaDamageMultiplier * GlobalDamageMultiplier;
+    }
+
+    public float GetBloodAreaRadius(float baseRadius)
+    {
+        return Mathf.Max(0.01f, baseRadius * BloodAreaRadiusMultiplier);
+    }
+
+    public float GetBloodAreaDuration(float baseDuration)
+    {
+        return Mathf.Max(0.01f, baseDuration + BloodAreaDurationBonus);
+    }
+
+    public float GetBloodAreaCooldown(float baseCooldown)
+    {
+        return Mathf.Max(0.05f, baseCooldown * BloodAreaCooldownMultiplier);
+    }
+
+    public float GetBloodAreaDamageInterval(float baseInterval)
+    {
+        return Mathf.Max(0.01f, baseInterval * BloodAreaDamageIntervalMultiplier);
+    }
+
+    public float GetBloodAreaSlowPercent(float baseSlowPercent)
+    {
+        // Keep a nonzero movement floor even after several slow upgrades.
+        return Mathf.Clamp(baseSlowPercent + BloodAreaSlowBonus, 0f, 0.8f);
+    }
+
+    public int GetBloodAreaMaxAreas(int baseMaxAreas)
+    {
+        return Mathf.Clamp(baseMaxAreas + BloodAreaCountBonus, 1, 8);
     }
 
     public float GetLightningDamage(float baseDamage)
@@ -306,6 +350,27 @@ public class PlayerUpgradeStats : MonoBehaviour
                 break;
             case UpgradeType.BloodTickRate:
                 BloodDamageIntervalMultiplier *= attackSpeedMultiplier;
+                break;
+            case UpgradeType.BloodAreaDamage:
+                BloodAreaDamageMultiplier *= percentageMultiplier;
+                break;
+            case UpgradeType.BloodAreaRadius:
+                BloodAreaRadiusMultiplier *= percentageMultiplier;
+                break;
+            case UpgradeType.BloodAreaDuration:
+                BloodAreaDurationBonus += Mathf.Max(0f, upgrade.value);
+                break;
+            case UpgradeType.BloodAreaCooldown:
+                BloodAreaCooldownMultiplier *= attackSpeedMultiplier;
+                break;
+            case UpgradeType.BloodAreaTickRate:
+                BloodAreaDamageIntervalMultiplier *= attackSpeedMultiplier;
+                break;
+            case UpgradeType.BloodAreaSlow:
+                BloodAreaSlowBonus += Mathf.Max(0f, upgrade.value);
+                break;
+            case UpgradeType.BloodAreaCount:
+                BloodAreaCountBonus += Mathf.Max(1, Mathf.RoundToInt(upgrade.value));
                 break;
             case UpgradeType.LightningDamage:
                 LightningDamageMultiplier *= percentageMultiplier;

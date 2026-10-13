@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: BloodAreaSlow
+  m_EditorHideFlags: 0
+  m_Enabled: 1
+  m_EditorClassIdentifier: 
+  m_Script: {fileID: 11500000, guid: 4b7f0b6f0a2c4a4d8e6f1b2c3d4e5f60, type: 3}
+  upgradeName: Blood Area Slow
+  description: Increase the Blood Area slow by 10 percentage points, up to 80%.
+  icon: {fileID: 3096380626245992393, guid: 70bc9a562d3fac94abc8d41c05e3f1f9, type: 3}
+  upgradeType: 42
+  value: 0.1
+  targetWeapon: 7
+  maxLevel: 5

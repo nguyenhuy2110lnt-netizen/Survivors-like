@@ -70,6 +70,9 @@ public class SkillTooltipUI : MonoBehaviour
         BloodWeapon bloodWeapon = player == null
             ? null
             : player.GetComponentInChildren<BloodWeapon>(true);
+        BloodAreaWeapon bloodAreaWeapon = player == null
+            ? null
+            : player.GetComponentInChildren<BloodAreaWeapon>(true);
         LightningWeapon lightningWeapon = player == null
             ? null
             : player.GetComponentInChildren<LightningWeapon>(true);
@@ -89,11 +92,13 @@ public class SkillTooltipUI : MonoBehaviour
             PopulateBall(player, upgrades, ballWeapon, ballData);
         else if (slot.SkillType == PlayerSkillType.Blood)
             PopulateBlood(player, upgrades, bloodWeapon);
+        else if (slot.SkillType == PlayerSkillType.BloodArea)
+            PopulateBloodArea(upgrades, bloodAreaWeapon);
         else if (slot.SkillType == PlayerSkillType.Lightning)
             PopulateLightning(upgrades, lightningWeapon);
         else if (slot.SkillType == PlayerSkillType.Lightning2)
             PopulateLightning2(upgrades, lightning2Weapon);
-        else
+        else if (slot.SkillType == PlayerSkillType.Sword)
             PopulateSword(upgrades, swordWeapon);
 
         if (rectTransform != null)
@@ -247,6 +252,39 @@ public class SkillTooltipUI : MonoBehaviour
             $"Duration: {bloodWeapon.Duration:0.00}s\n" +
             $"Damage Interval: {bloodWeapon.DamageInterval:0.00}s\n" +
             $"Pull Strength: {bloodWeapon.PullStrength:0.00}";
+    }
+
+    private void PopulateBloodArea(
+        PlayerUpgradeStats upgrades,
+        BloodAreaWeapon bloodAreaWeapon)
+    {
+        if (skillNameText != null)
+            skillNameText.text = "BLOOD AREA";
+
+        if (skillLevelText != null)
+            skillLevelText.text = $"Lv.{GetSkillLevel(upgrades, UpgradeTargetWeapon.BloodArea)}";
+
+        if (descriptionText != null)
+            descriptionText.text = "Places a blood zone beneath the nearest enemy, damaging and slowing enemies inside.";
+
+        if (statsText == null)
+            return;
+
+        if (bloodAreaWeapon == null || bloodAreaWeapon.Data == null)
+        {
+            statsText.text = "Not configured";
+            return;
+        }
+
+        statsText.text =
+            $"Damage: {bloodAreaWeapon.Damage:0.0}\n" +
+            $"Target Range: {bloodAreaWeapon.TargetRange:0.00}\n" +
+            $"Area Radius: {bloodAreaWeapon.AreaRadius:0.00}\n" +
+            $"Duration: {bloodAreaWeapon.Duration:0.00}s\n" +
+            $"Damage Interval: {bloodAreaWeapon.DamageInterval:0.00}s\n" +
+            $"Slow: {bloodAreaWeapon.SlowPercent:P0}\n" +
+            $"Max Active Areas: {bloodAreaWeapon.MaxActiveAreas}\n" +
+            $"Cooldown: {bloodAreaWeapon.Cooldown:0.00}s";
     }
 
     private void PopulateLightning(

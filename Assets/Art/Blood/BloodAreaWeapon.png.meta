@@ -1,0 +1,576 @@
+fileFormatVersion: 2
+guid: 70bc9a562d3fac94abc8d41c05e3f1f9
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -9208286779043734082
+    second: BloodAreaWeapon_0
+  - first:
+      213: -1595773963356309726
+    second: BloodAreaWeapon_1
+  - first:
+      213: -6770799753665170541
+    second: BloodAreaWeapon_2
+  - first:
+      213: 6777862085001799860
+    second: BloodAreaWeapon_3
+  - first:
+      213: -5721333185721134613
+    second: BloodAreaWeapon_4
+  - first:
+      213: 3096380626245992393
+    second: BloodAreaWeapon_5
+  - first:
+      213: -4666083761564783621
+    second: BloodAreaWeapon_6
+  - first:
+      213: 5171266104750103785
+    second: BloodAreaWeapon_7
+  - first:
+      213: -8980554851921265884
+    second: BloodAreaWeapon_8
+  - first:
+      213: 449888021388961726
+    second: BloodAreaWeapon_9
+  - first:
+      213: 6520506738883521762
+    second: BloodAreaWeapon_10
+  - first:
+      213: 1537590502587601421
+    second: BloodAreaWeapon_11
+  - first:
+      213: 1679238635672645512
+    second: BloodAreaWeapon_12
+  - first:
+      213: 5905307912783756075
+    second: BloodAreaWeapon_13
+  - first:
+      213: -6921911487386340280
+    second: BloodAreaWeapon_14
+  - first:
+      213: 2139335318114994385
+    second: BloodAreaWeapon_15
+  - first:
+      213: -4387969706569884439
+    second: BloodAreaWeapon_16
+  - first:
+      213: -5934348614450511146
+    second: BloodAreaWeapon_17
+  - first:
+      213: -3627409682846411254
+    second: BloodAreaWeapon_18
+  - first:
+      213: -3224861330206795374
+    second: BloodAreaWeapon_19
+  - first:
+      213: -8318694733210342962
+    second: BloodAreaWeapon_20
+  - first:
+      213: -6547794388073347609
+    second: BloodAreaWeapon_21
+  - first:
+      213: 1770692520300021253
+    second: BloodAreaWeapon_22
+  - first:
+      213: 5382340442611735526
+    second: BloodAreaWeapon_23
+  - first:
+      213: -4939870033784557759
+    second: BloodAreaWeapon_24
+  - first:
+      213: -1990217254225870498
+    second: BloodAreaWeapon_25
+  - first:
+      213: -542827848609837577
+    second: BloodAreaWeapon_26
+  - first:
+      213: 5889292730597339145
+    second: BloodAreaWeapon_27
+  - first:
+      213: -8737881839660521023
+    second: BloodAreaWeapon_28
+  - first:
+      213: 5916373946081067939
+    second: BloodAreaWeapon_29
+  - first:
+      213: -4484525046071505718
+    second: BloodAreaWeapon_30
+  - first:
+      213: 2613129596219208275
+    second: BloodAreaWeapon_31
+  - first:
+      213: -6195639293338791184
+    second: BloodAreaWeapon_32
+  - first:
+      213: 4907509747897967043
+    second: BloodAreaWeapon_33
+  - first:
+      213: -7982044499231514937
+    second: BloodAreaWeapon_34
+  - first:
+      213: -8879023748635110304
+    second: BloodAreaWeapon_35
+  - first:
+      213: 9129154661756546894
+    second: BloodAreaWeapon_36
+  - first:
+      213: -6052241714885351493
+    second: BloodAreaWeapon_37
+  - first:
+      213: -8237088862920943785
+    second: BloodAreaWeapon_38
+  - first:
+      213: 656629041264003618
+    second: BloodAreaWeapon_39
+  - first:
+      213: 181826791657730619
+    second: BloodAreaWeapon_40
+  - first:
+      213: -5050756096691341322
+    second: BloodAreaWeapon_41
+  - first:
+      213: -5261078973739869054
+    second: BloodAreaWeapon_42
+  - first:
+      213: -1563873878209007164
+    second: BloodAreaWeapon_43
+  - first:
+      213: -1605055499477126267
+    second: BloodAreaWeapon_44
+  - first:
+      213: -412925390427823202
+    second: BloodAreaWeapon_45
+  - first:
+      213: 160664661200773196
+    second: BloodAreaWeapon_46
+  - first:
+      213: 7896036547376824191
+    second: BloodAreaWeapon_47
+  - first:
+      213: -6481190331132186906
+    second: BloodAreaWeapon_48
+  - first:
+      213: -4056855818035922363
+    second: BloodAreaWeapon_49
+  - first:
+      213: -7616977507242217436
+    second: BloodAreaWeapon_50
+  - first:
+      213: -4539113063034285380
+    second: BloodAreaWeapon_51
+  - first:
+      213: -5224309563186154581
+    second: BloodAreaWeapon_52
+  - first:
+      213: 9134902514531069739
+    second: BloodAreaWeapon_53
+  - first:
+      213: 8586230319213710657
+    second: BloodAreaWeapon_54
+  - first:
+      213: -2117863492285317042
+    second: BloodAreaWeapon_55
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 128
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: BloodAreaWeapon_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ebd1c2946f7953080800000000000000
+      internalID: -9208286779043734082
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BloodAreaWeapon_1
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 0
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 227745cf80caad9e0800000000000000
+      internalID: -1595773963356309726
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BloodAreaWeapon_2
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 0
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3933c7d4f794902a0800000000000000
+      internalID: -6770799753665170541
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BloodAreaWeapon_3
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 0
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4b8ee19d7adcf0e50800000000000000
+      internalID: 6777862085001799860
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BloodAreaWeapon_4
+      rect:
+        serializedVersion: 2
+        x: 512
+        y: 0
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be1107fc7cdb990b0800000000000000
+      internalID: -5721333185721134613
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BloodAreaWeapon_5
+      rect:
+        serializedVersion: 2
+        x: 640
+        y: 0
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9cf3bc436cd88fa20800000000000000
+      internalID: 3096380626245992393
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BloodAreaWeapon_6
+      rect:
+        serializedVersion: 2
+        x: 768
+        y: 0
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bfb66b37a8dbe3fb0800000000000000
+      internalID: -4666083761564783621
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BloodAreaWeapon_7
+      rect:
+        serializedVersion: 2
+        x: 896
+        y: 0
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ecd5acaf1704c740800000000000000
+      internalID: 5171266104750103785
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BloodAreaWeapon_8
+      rect:
+        serializedVersion: 2
+        x: 1024
+        y: 0
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 42b725571f8ae5380800000000000000
+      internalID: -8980554851921265884
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BloodAreaWeapon_9
+      rect:
+        serializedVersion: 2
+        x: 1152
+        y: 0
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb7a79795c25e3600800000000000000
+      internalID: 449888021388961726
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BloodAreaWeapon_10
+      rect:
+        serializedVersion: 2
+        x: 1280
+        y: 0
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ec61b6f45e7d7a50800000000000000
+      internalID: 6520506738883521762
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: BloodAreaWeapon_11
+      rect:
+        serializedVersion: 2
+        x: 1408
+        y: 0
+        width: 128
+        height: 128
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d029fb46a6e965510800000000000000
+      internalID: 1537590502587601421
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: a8f0c99598b52894ebfcc763c016c17e
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries:
+      - key: SpriteEditor.SliceSettings
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":128.0,"y":128.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
+    nameFileIdTable:
+      BloodAreaWeapon_0: -9208286779043734082
+      BloodAreaWeapon_1: -1595773963356309726
+      BloodAreaWeapon_10: 6520506738883521762
+      BloodAreaWeapon_11: 1537590502587601421
+      BloodAreaWeapon_2: -6770799753665170541
+      BloodAreaWeapon_3: 6777862085001799860
+      BloodAreaWeapon_4: -5721333185721134613
+      BloodAreaWeapon_5: 3096380626245992393
+      BloodAreaWeapon_6: -4666083761564783621
+      BloodAreaWeapon_7: 5171266104750103785
+      BloodAreaWeapon_8: -8980554851921265884
+      BloodAreaWeapon_9: 449888021388961726
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

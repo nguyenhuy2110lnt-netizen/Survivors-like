@@ -213,6 +213,7 @@ GameObject:
   - component: {fileID: 210593516}
   - component: {fileID: 210593517}
   - component: {fileID: 210593518}
+  - component: {fileID: 210593519}
   m_Layer: 6
   m_Name: Weapons
   m_TagString: Untagged
@@ -344,6 +345,25 @@ MonoBehaviour:
     m_Bits: 128
   fireImmediately: 1
   acquireRetryInterval: 0.2
+--- !u!114 &210593519
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 210593511}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46c8ee834c2048a1a13aa89856b63051, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BloodAreaWeapon
+  bloodAreaWeaponData: {fileID: 11400000, guid: e945118da3fe4a87a1e1d7288ab55d22, type: 2}
+  bloodAreaEffectPrefab: {fileID: 8300000000000001003, guid: 549efd02338247838bb865d72aed1f7a, type: 3}
+  enemyLayer:
+    serializedVersion: 2
+    m_Bits: 128
+  fireImmediately: 1
+  noTargetRetryInterval: 0.2
 --- !u!1 &264362212
 GameObject:
   m_ObjectHideFlags: 0

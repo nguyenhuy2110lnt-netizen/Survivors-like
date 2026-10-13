@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public class Enemy : MonoBehaviour
@@ -12,6 +13,8 @@ public class Enemy : MonoBehaviour
     private bool isSpriteFacingRight;
 
     private Vector2 moveDirection;
+    private readonly Dictionary<Object, float> movementSlowMultipliers =
+        new Dictionary<Object, float>();
 
     private void Awake()
     {
@@ -61,7 +64,39 @@ public class Enemy : MonoBehaviour
         moveDirection = ((Vector2)Player.Instance.transform.position
                         - (Vector2)transform.position).normalized;
 
-        rb.linearVelocity = moveDirection * moveSpeed;
+        rb.linearVelocity = moveDirection * moveSpeed * GetMovementSpeedMultiplier();
+    }
+
+    public void AddMovementSlow(Object source, float slowPercent)
+    {
+        if (source == null)
+            return;
+
+        float slow = Mathf.Clamp(slowPercent, 0f, 0.8f);
+        movementSlowMultipliers[source] = 1f - slow;
+    }
+
+    public void RemoveMovementSlow(Object source)
+    {
+        if (source != null)
+            movementSlowMultipliers.Remove(source);
+    }
+
+    private float GetMovementSpeedMultiplier()
+    {
+        float multiplier = 1f;
+
+        // Overlapping slows use the strongest one, rather than multiplying
+        // into an unintended stop. Each effect removes its own entry on exit.
+        foreach (KeyValuePair<Object, float> entry in movementSlowMultipliers)
+            multiplier = Mathf.Min(multiplier, entry.Value);
+
+        return multiplier;
+    }
+
+    private void OnDestroy()
+    {
+        movementSlowMultipliers.Clear();
     }
 
     private void OnCollisionEnter2D(Collision2D collision)
