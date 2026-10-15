@@ -1,0 +1,129 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+[DisallowMultipleComponent]
+public sealed class ItemPickupController : MonoBehaviour
+{
+    [Header("Scene References")]
+    [SerializeField] private Player player;
+    [SerializeField] private ToolHotbarManager inventory;
+
+    [Header("Pickup")]
+    [SerializeField, Min(0.1f)] private float pickupDetectionRadius = 1f;
+    [SerializeField, Min(0.01f)] private float pickupAnimationDuration = 0.2f;
+    [SerializeField, Min(0.01f)] private float overlapCheckInterval = 0.1f;
+    [SerializeField] private LayerMask itemLayers = 1 << 0;
+    [SerializeField] private bool debugLogging;
+
+    private readonly List<Collider2D> overlapBuffer = new List<Collider2D>(48);
+    private readonly HashSet<WorldItem> activePickups = new HashSet<WorldItem>();
+    private ContactFilter2D itemFilter;
+    private float nextOverlapCheck;
+    private bool waitingForInventorySpace;
+
+    private void OnEnable()
+    {
+        if (SceneManager.GetActiveScene().name != "Famer")
+        {
+            enabled = false;
+            return;
+        }
+
+        if (inventory != null)
+            inventory.InventoryChanged += OnInventoryChanged;
+        itemFilter.useLayerMask = true;
+        itemFilter.layerMask = itemLayers;
+        itemFilter.useTriggers = true;
+        nextOverlapCheck = 0f;
+    }
+
+    private void OnDisable()
+    {
+        if (inventory != null)
+            inventory.InventoryChanged -= OnInventoryChanged;
+    }
+
+    private void Update()
+    {
+        if (SceneManager.GetActiveScene().name != "Famer" || player == null || inventory == null ||
+            waitingForInventorySpace || Time.time < nextOverlapCheck)
+            return;
+
+        nextOverlapCheck = Time.time + Mathf.Max(0.01f, overlapCheckInterval);
+        int availableSlots = inventory.EmptySlotCount - activePickups.Count;
+        if (availableSlots <= 0)
+        {
+            if (debugLogging && !waitingForInventorySpace)
+                Debug.Log("[ItemPickup] Pickup blocked: inventory is full.", this);
+            waitingForInventorySpace = true;
+            return;
+        }
+
+        overlapBuffer.Clear();
+        Physics2D.OverlapCircle(player.transform.position, pickupDetectionRadius, itemFilter, overlapBuffer);
+
+        for (int i = 0; i < overlapBuffer.Count && availableSlots > 0; i++)
+        {
+            Collider2D hit = overlapBuffer[i];
+            if (hit == null)
+                continue;
+
+            WorldItem item = hit.GetComponentInParent<WorldItem>();
+            if (item == null || activePickups.Contains(item) || !item.CanPickup)
+                continue;
+
+            if (item.TryBeginPickup(inventory, player.transform, pickupAnimationDuration, OnPickupCompleted))
+            {
+                activePickups.Add(item);
+                availableSlots--;
+                if (debugLogging)
+                    Debug.Log($"[ItemPickup] Item detected in range: {item.ItemData.ItemName}.", item);
+            }
+        }
+    }
+
+    private void OnInventoryChanged()
+    {
+        if (inventory == null)
+            return;
+
+        waitingForInventorySpace = inventory.EmptySlotCount <= activePickups.Count;
+        if (!waitingForInventorySpace)
+            nextOverlapCheck = 0f;
+    }
+
+    private void OnPickupCompleted(WorldItem item, bool added)
+    {
+        if (item != null)
+        {
+            activePickups.Remove(item);
+            if (debugLogging)
+            {
+                string itemName = item.ItemData != null ? item.ItemData.ItemName : item.name;
+                Debug.Log(added
+                    ? $"[ItemPickup] Item successfully collected: {itemName}."
+                    : $"[ItemPickup] Pickup failed; item remains on the ground: {itemName}.", this);
+            }
+        }
+
+        if (inventory != null && inventory.EmptySlotCount > activePickups.Count)
+        {
+            waitingForInventorySpace = false;
+            nextOverlapCheck = 0f;
+        }
+        else
+        {
+            waitingForInventorySpace = true;
+        }
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        if (player == null)
+            return;
+
+        Gizmos.color = new Color(1f, 0.82f, 0.2f, 0.65f);
+        Gizmos.DrawWireSphere(player.transform.position, pickupDetectionRadius);
+    }
+}

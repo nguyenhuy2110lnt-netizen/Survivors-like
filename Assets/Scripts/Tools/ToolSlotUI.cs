@@ -12,19 +12,24 @@ public sealed class ToolSlotUI : MonoBehaviour,
     IEndDragHandler,
     IDropHandler
 {
+    [SerializeField] private Image rootImage;
     [SerializeField] private Image slotBackground;
     [SerializeField] private Image icon;
-    [SerializeField] private Image selectionBorder;
     [SerializeField] private Image dropHighlight;
-    [SerializeField] private Color selectedFallbackColor = new Color(1f, 0.68f, 0.12f, 1f);
+    [SerializeField, Tooltip("Border color while this slot is not selected.")]
+    private Color normalBorderColor = new Color(0f, 1f, 0f, 0.5921569f);
+    [SerializeField, Tooltip("Border color while this slot is selected.")]
+    private Color selectedBorderColor = new Color(1f, 0.82f, 0.2f, 1f);
     [SerializeField] private Color dropFallbackColor = new Color(1f, 0.88f, 0.42f, 1f);
+    [SerializeField] private Color emptySlotColor = Color.white;
+    [SerializeField] private Color occupiedSlotColor = new Color(0.72f, 1f, 0.72f, 1f);
+    [SerializeField, Tooltip("Edit Mode preview only. Runtime contents come from ToolHotbarManager.")]
+    private ToolData editModePreviewData;
 
     private ToolHotbarManager manager;
     private int index;
-    private Color idleBackgroundColor;
     private bool selected;
     private bool dropTarget;
-    private bool hasIdleBackgroundColor;
 
     public int Index => index;
     public ToolData Data { get; private set; }
@@ -33,18 +38,21 @@ public sealed class ToolSlotUI : MonoBehaviour,
     private void Awake()
     {
         CacheVisuals();
-        CacheIdleBackgroundColor();
+        RefreshBackground();
+        ApplyVisualState();
     }
 
     private void OnValidate()
     {
         CacheVisuals();
+        if (!Application.isPlaying)
+            SetData(editModePreviewData);
+        ApplyVisualState();
     }
 
     internal void Initialize(ToolHotbarManager owner, int slotIndex, ToolData data)
     {
         CacheVisuals();
-        CacheIdleBackgroundColor();
         manager = owner;
         index = slotIndex;
         SetData(data);
@@ -55,6 +63,7 @@ public sealed class ToolSlotUI : MonoBehaviour,
     internal void SetData(ToolData data)
     {
         Data = data;
+        RefreshBackground();
         RefreshIcon();
     }
 
@@ -88,6 +97,8 @@ public sealed class ToolSlotUI : MonoBehaviour,
     {
         if (eventData.button == PointerEventData.InputButton.Left)
             manager?.SelectSlot(index);
+        else if (eventData.button == PointerEventData.InputButton.Right)
+            manager?.TryDropAt(index);
     }
 
     public void OnPointerEnter(PointerEventData eventData)
@@ -123,57 +134,50 @@ public sealed class ToolSlotUI : MonoBehaviour,
 
     private void CacheVisuals()
     {
+        if (rootImage == null)
+            rootImage = GetComponent<Image>();
+
         if (slotBackground == null)
-            slotBackground = GetComponent<Image>();
+            slotBackground = FindImage("SlotBackground");
 
         if (icon == null)
             icon = FindImage("ToolIcon") ?? FindImage("Icon");
-
-        if (selectionBorder == null)
-            selectionBorder = FindImage("SelectionBorder");
 
         if (dropHighlight == null)
             dropHighlight = FindImage("DropHighlight");
 
         if (icon != null)
             icon.raycastTarget = false;
-        if (selectionBorder != null)
-            selectionBorder.raycastTarget = false;
         if (dropHighlight != null)
             dropHighlight.raycastTarget = false;
     }
 
-    private void CacheIdleBackgroundColor()
-    {
-        if (slotBackground != null && !hasIdleBackgroundColor)
-        {
-            idleBackgroundColor = slotBackground.color;
-            hasIdleBackgroundColor = true;
-        }
-    }
-
     private void ApplyVisualState()
     {
-        if (slotBackground == null || !hasIdleBackgroundColor)
+        if (rootImage == null || dropHighlight == null)
             CacheVisuals();
-        CacheIdleBackgroundColor();
 
-        if (selectionBorder != null)
-            selectionBorder.enabled = selected;
+        // Selection only tints the root Image, which is the outer frame.
+        // Drag-hover uses its own state and never uses the root border.
+        if (rootImage != null)
+            rootImage.color = selected ? selectedBorderColor : normalBorderColor;
         if (dropHighlight != null)
             dropHighlight.enabled = dropTarget;
+        RefreshBackground();
+    }
 
-        if (slotBackground == null || !hasIdleBackgroundColor)
-            return;
+    private void RefreshBackground()
+    {
+        if (slotBackground == null)
+            CacheVisuals();
 
-        Color backgroundColor = idleBackgroundColor;
-        if (dropTarget && dropHighlight == null)
-            backgroundColor = dropFallbackColor;
-        else if (selected && selectionBorder == null)
-            backgroundColor = selectedFallbackColor;
-
-        backgroundColor.a = idleBackgroundColor.a;
-        slotBackground.color = backgroundColor;
+        // Occupancy colors belong to SlotBackground. When there is no separate
+        // DropHighlight Image, it also provides temporary drag-hover feedback.
+        // The root Image remains dedicated to the selected border.
+        if (slotBackground != null)
+            slotBackground.color = dropTarget && dropHighlight == null
+                ? dropFallbackColor
+                : Data == null ? emptySlotColor : occupiedSlotColor;
     }
 
     private Image FindImage(string objectName)

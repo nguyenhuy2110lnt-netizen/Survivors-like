@@ -1,0 +1,226 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.Tilemaps;
+
+[DisallowMultipleComponent]
+public sealed class ItemDropController : MonoBehaviour
+{
+    [Header("Scene References")]
+    [SerializeField] private Player player;
+    [SerializeField] private Tilemap waterTilemap;
+    [SerializeField] private GameObject defaultWorldItemPrefab;
+    // Famer's solid map obstacles are on Default. Keep this narrow so Player/UI
+    // and other gameplay layers cannot reject a valid landing position.
+    [SerializeField] private LayerMask blockingLayers = 1 << 0;
+
+    [Header("Throw")]
+    [SerializeField, Min(0.1f)] private float throwDistance = 1.2f;
+    [SerializeField, Min(0.01f)] private float throwDuration = 0.3f;
+    [SerializeField, Min(0f)] private float throwArcHeight = 0.4f;
+    [SerializeField, Min(0)] private int landingBounceCount = 1;
+    [SerializeField, Min(0f)] private float landingBounceHeight = 0.08f;
+    [SerializeField, Min(0.01f)] private float landingBounceDuration = 0.12f;
+    [SerializeField, Min(0f)] private float pickupDelayAfterDrop = 0.6f;
+
+    [Header("Safe Landing")]
+    [SerializeField, Min(0.01f)] private float obstacleCheckRadius = 0.18f;
+    [SerializeField, Range(1, 8)] private int safeLocationSearchSteps = 4;
+    [SerializeField] private bool debugLogging;
+
+    private readonly List<Collider2D> overlapBuffer = new List<Collider2D>(24);
+    private readonly List<RaycastHit2D> pathBuffer = new List<RaycastHit2D>(8);
+    private ContactFilter2D blockingFilter;
+    private ContactFilter2D pathFilter;
+    private Collider2D playerCollider;
+    private Collider2D lastBlockingCollider;
+    private bool lastRejectedOutsideMapBounds;
+
+    private void Awake()
+    {
+        if (player != null)
+            playerCollider = player.GetComponent<Collider2D>();
+
+        blockingFilter.useLayerMask = true;
+        blockingFilter.layerMask = blockingLayers;
+        blockingFilter.useTriggers = false;
+        pathFilter = blockingFilter;
+        pathFilter.useTriggers = false;
+    }
+
+    public bool TryCreateDrop(ToolData item, out WorldItem worldItem)
+    {
+        worldItem = null;
+        if (SceneManager.GetActiveScene().name != "Famer" || item == null || player == null ||
+            waterTilemap == null || !item.CanBeDropped)
+            return false;
+
+        Vector2 facing = player.InputHandler != null ? player.InputHandler.FacingDirection : Vector2.down;
+        if (facing.sqrMagnitude < 0.01f)
+            facing = Vector2.down;
+        facing.Normalize();
+
+        if (debugLogging)
+            Debug.Log($"[ItemDrop] Searching for a valid landing position for {item.ItemName}.", this);
+
+        if (!TryFindSafeLandingPosition(facing, out Vector2 landingPosition))
+        {
+            if (debugLogging)
+            {
+                if (lastBlockingCollider != null)
+                    Debug.LogWarning($"[ItemDrop] Drop rejected: blocking collider '{lastBlockingCollider.name}'.", lastBlockingCollider);
+                else if (lastRejectedOutsideMapBounds)
+                    Debug.LogWarning("[ItemDrop] Drop rejected: the landing/path leaves the Famer map bounds.", this);
+                else
+                    Debug.LogWarning("[ItemDrop] Drop rejected: no clear landing position was found.", this);
+            }
+            return false;
+        }
+
+        GameObject prefab = item.WorldDropPrefab != null ? item.WorldDropPrefab : defaultWorldItemPrefab;
+        if (prefab == null)
+        {
+            Debug.LogWarning($"No WorldItem prefab is assigned for '{item.ItemName}'.", this);
+            return false;
+        }
+
+        GameObject instance = null;
+        try
+        {
+            instance = Instantiate(prefab, landingPosition, Quaternion.identity);
+            if (instance == null || !instance.TryGetComponent(out worldItem) || !worldItem.Initialize(item, pickupDelayAfterDrop))
+            {
+                if (instance != null)
+                    Destroy(instance);
+                worldItem = null;
+                return false;
+            }
+
+            worldItem.PlayDropAnimation(player.transform.position, throwDuration, throwArcHeight,
+                landingBounceCount, landingBounceHeight, landingBounceDuration);
+            if (debugLogging)
+                Debug.Log($"[ItemDrop] WorldItem spawned at {landingPosition} with {item.ItemName}.", instance);
+            return true;
+        }
+        catch (System.Exception exception)
+        {
+            if (instance != null)
+                Destroy(instance);
+            worldItem = null;
+            Debug.LogException(exception, this);
+            return false;
+        }
+    }
+
+    private bool TryFindSafeLandingPosition(Vector2 facing, out Vector2 safePosition)
+    {
+        safePosition = default;
+        if (player == null || waterTilemap == null)
+            return false;
+
+        lastBlockingCollider = null;
+        lastRejectedOutsideMapBounds = false;
+
+        Vector2 origin = player.transform.position;
+        Vector2 lateral = new Vector2(-facing.y, facing.x);
+        int steps = Mathf.Max(1, safeLocationSearchSteps);
+        for (int i = 0; i < steps; i++)
+        {
+            float fraction = steps == 1 ? 1f : 1f - 0.18f * i;
+            Vector2 forwardPoint = origin + facing * (throwDistance * fraction);
+            for (int side = 0; side < 5; side++)
+            {
+                float sideOffset = side switch
+                {
+                    0 => 0f,
+                    1 => -0.25f,
+                    2 => 0.25f,
+                    3 => -0.5f,
+                    _ => 0.5f
+                };
+                Vector2 candidate = forwardPoint + lateral * sideOffset;
+                if (IsSafeLandingPosition(candidate) && HasClearDropPath(candidate))
+                {
+                    safePosition = candidate;
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private bool IsSafeLandingPosition(Vector2 position)
+    {
+        // Famer's Water tilemap is a full-scene background base, including cells
+        // beneath walkable ground. Use its bounds for scene validity; the Block
+        // TilemapCollider2D and configured obstacle mask identify the actual shore
+        // and solid obstacles.
+        Vector3Int cell = waterTilemap.WorldToCell(position);
+        if (!waterTilemap.cellBounds.Contains(cell))
+        {
+            lastRejectedOutsideMapBounds = true;
+            return false;
+        }
+
+        overlapBuffer.Clear();
+        Physics2D.OverlapCircle(position, obstacleCheckRadius, blockingFilter, overlapBuffer);
+        for (int i = 0; i < overlapBuffer.Count; i++)
+        {
+            Collider2D hit = overlapBuffer[i];
+            if (hit == null || !hit.enabled || hit.isTrigger || hit == playerCollider ||
+                hit.GetComponentInParent<WorldItem>() != null)
+                continue;
+
+            // Remaining solid colliders on the configured obstacle layers are real blockers.
+            lastBlockingCollider ??= hit;
+            return false;
+        }
+
+        return true;
+    }
+
+    private bool HasClearDropPath(Vector2 landingPosition)
+    {
+        Vector2 playerPosition = player.transform.position;
+        Vector2 direction = landingPosition - playerPosition;
+        float distance = direction.magnitude;
+        if (distance <= 0.01f)
+            return false;
+
+        direction /= distance;
+        Vector2 pathStart = playerPosition;
+        if (playerCollider != null)
+            pathStart = playerCollider.ClosestPoint(playerPosition + direction * (distance + 1f)) + direction * 0.04f;
+
+        float remainingDistance = Vector2.Distance(pathStart, landingPosition);
+        if (remainingDistance <= 0f)
+            return false;
+
+        int boundsSamples = Mathf.CeilToInt(remainingDistance / 0.25f);
+        for (int i = 1; i <= boundsSamples; i++)
+        {
+            Vector2 sample = Vector2.Lerp(pathStart, landingPosition, i / (float)boundsSamples);
+            if (!waterTilemap.cellBounds.Contains(waterTilemap.WorldToCell(sample)))
+            {
+                lastRejectedOutsideMapBounds = true;
+                return false;
+            }
+        }
+
+        pathBuffer.Clear();
+        Physics2D.Linecast(pathStart, landingPosition, pathFilter, pathBuffer);
+        for (int i = 0; i < pathBuffer.Count; i++)
+        {
+            Collider2D hit = pathBuffer[i].collider;
+            if (hit == null || hit == playerCollider || hit.isTrigger ||
+                hit.GetComponentInParent<WorldItem>() != null || hit.attachedRigidbody == player.RB)
+                continue;
+
+            lastBlockingCollider ??= hit;
+            return false;
+        }
+
+        return true;
+    }
+}

@@ -12,6 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a7b1f49a95ac47e8b1cb0d51663e3ca1, type: 3}
   m_Name: Hoe
   m_EditorClassIdentifier: Assembly-CSharp::ToolData
+  itemId: hoe
   toolName: Hoe
   description: Used to till soil for planting.
   icon: {fileID: 5827638716017627413, guid: 1d41244844fa4424684777d9e2b1a324, type: 3}
+  worldSprite: {fileID: 0}
+  category: 0
+  isStackable: 0
+  maximumStackSize: 1
+  canBeDropped: 1
+  worldDropPrefab: {fileID: 100000, guid: 7272bce76e1b45228943a8e7aa539254, type: 3}

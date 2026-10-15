@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -12,9 +13,12 @@ public sealed class ToolHotbarManager : MonoBehaviour
 {
     [SerializeField] private ToolSlotUI[] slots = Array.Empty<ToolSlotUI>();
     [SerializeField] private ToolData[] initialLoadout = Array.Empty<ToolData>();
+    [SerializeField] private ToolData[] registeredItems = Array.Empty<ToolData>();
     [SerializeField, Range(0, 7)] private int initiallySelectedSlot;
     [SerializeField] private Canvas canvas;
     [SerializeField] private ToolTooltipUI tooltip;
+    [SerializeField] private ItemDropController dropController;
+    [SerializeField] private bool debugItemLogging;
 
     private ToolSlotUI dragSource;
     private Image draggedIcon;
@@ -34,7 +38,11 @@ public sealed class ToolHotbarManager : MonoBehaviour
     public int SelectedSlotIndex { get; private set; }
     public ToolData SelectedTool => GetToolAt(SelectedSlotIndex);
     public bool IsDragging => dragSource != null;
+    public int EmptySlotCount => slots == null ? 0 : slots.Count(slot => slot != null && slot.Data == null);
+    public bool HasEmptySlot => EmptySlotCount > 0;
+    public IReadOnlyList<ToolData> RegisteredItems => registeredItems;
     public event Action<int, ToolData> SelectionChanged;
+    public event Action InventoryChanged;
 
     internal ToolTooltipUI Tooltip => tooltip;
 
@@ -142,6 +150,77 @@ public sealed class ToolHotbarManager : MonoBehaviour
         return tool != null;
     }
 
+    public bool TryDropAt(int index)
+    {
+        if (slots == null || index < 0 || index >= slots.Length)
+            return false;
+
+        ToolData item = GetToolAt(index);
+        if (debugItemLogging)
+            Debug.Log($"[ItemDrop] Right-click detected on Slot {index}.", this);
+
+        if (IsDragging || dropController == null || item == null || !item.CanBeDropped)
+        {
+            if (debugItemLogging)
+                Debug.Log($"[ItemDrop] Drop unavailable on Slot {index} (empty slot, drag in progress, or item cannot be dropped).", this);
+            return false;
+        }
+
+        if (debugItemLogging)
+            Debug.Log($"[ItemDrop] ToolData: {item.ItemName}.", this);
+
+        if (!dropController.TryCreateDrop(item, out WorldItem worldItem))
+        {
+            if (debugItemLogging)
+                Debug.LogWarning($"[ItemDrop] Could not spawn {item.ItemName}; the Hotbar slot was left unchanged.", this);
+            return false;
+        }
+
+        if (!TryRemoveAt(index, out ToolData removed) || removed != item)
+        {
+            worldItem.Discard();
+            return false;
+        }
+
+        if (debugItemLogging)
+            Debug.Log($"[ItemDrop] Removed {item.ItemName} from Slot {index} after successful spawn.", this);
+        return true;
+    }
+
+    public bool TryRemoveAt(int index, out ToolData removed)
+    {
+        removed = GetToolAt(index);
+        if (removed == null || index < 0 || index >= slots.Length)
+            return false;
+
+        slots[index].SetData(null);
+        InventoryChanged?.Invoke();
+        if (index == SelectedSlotIndex)
+            SelectionChanged?.Invoke(SelectedSlotIndex, SelectedTool);
+        return true;
+    }
+
+    public bool TryAddItem(ToolData item)
+    {
+        if (item == null || slots == null)
+            return false;
+
+        for (int i = 0; i < slots.Length; i++)
+        {
+            if (slots[i] != null && slots[i].Data == null)
+            {
+                ToolData selectedBeforeAdd = SelectedTool;
+                slots[i].SetData(item);
+                InventoryChanged?.Invoke();
+                if (SelectedTool != selectedBeforeAdd)
+                    SelectionChanged?.Invoke(SelectedSlotIndex, SelectedTool);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private void SetSelectedSlot(int index, bool notify)
     {
         SelectedSlotIndex = index;
@@ -210,6 +289,7 @@ public sealed class ToolHotbarManager : MonoBehaviour
 
         if (SelectedTool != selectedBeforeDrop)
             SelectionChanged?.Invoke(SelectedSlotIndex, SelectedTool);
+        InventoryChanged?.Invoke();
     }
 
     internal void EndDrag(ToolSlotUI source)
