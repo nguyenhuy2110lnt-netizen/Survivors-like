@@ -6,9 +6,11 @@ public class Player : MonoBehaviour
     public PlayerStateMachine StateMachine { get; private set; }
     public PlayerIdleState IdleState { get; private set; }
     public PlayerMoveState MoveState { get; private set; }
+    public PlayerHoeState HoeState { get; private set; }
 
     public Animator Anim { get; private set; }
     public PlayerInputHandler InputHandler { get; private set; }
+    public HoeController HoeController { get; private set; }
     public Rigidbody2D RB { get; private set; }
     public Vector2 CurrentVelocity { get; private set; }
     public PlayerData Data { get; private set; }
@@ -41,12 +43,14 @@ public class Player : MonoBehaviour
     
         Anim = GetComponent<Animator>();
         InputHandler = GetComponent<PlayerInputHandler>();
+        HoeController = GetComponent<HoeController>();
         RB = GetComponent<Rigidbody2D>();
         Data = playerData;
 
         StateMachine = new PlayerStateMachine();
         IdleState = new PlayerIdleState(this, StateMachine, playerData);
         MoveState = new PlayerMoveState(this, StateMachine, playerData);
+        HoeState = new PlayerHoeState(this, StateMachine, playerData);
     }
 
     private void Start()
@@ -69,5 +73,16 @@ public class Player : MonoBehaviour
     {
         RB.linearVelocity = velocity;
         CurrentVelocity = velocity;
+    }
+
+    public bool TryStartHoe(HoeDirection direction)
+    {
+        if (HoeState == null || StateMachine == null || StateMachine.CurrentState == null ||
+            StateMachine.CurrentState == HoeState || Anim == null)
+            return false;
+
+        HoeState.SetDirection(direction);
+        StateMachine.ChangeState(HoeState);
+        return true;
     }
 }

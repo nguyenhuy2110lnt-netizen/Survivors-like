@@ -33,11 +33,13 @@ public sealed class ToolHotbarManager : MonoBehaviour
     private Vector3 originalLocalScale;
     private Quaternion originalLocalRotation;
     private Color originalIconColor;
+    private bool interactionLocked;
 
     public static ToolHotbarManager Instance { get; private set; }
     public int SelectedSlotIndex { get; private set; }
     public ToolData SelectedTool => GetToolAt(SelectedSlotIndex);
     public bool IsDragging => dragSource != null;
+    public bool InteractionLocked => interactionLocked;
     public int EmptySlotCount => slots == null ? 0 : slots.Count(slot => slot != null && slot.Data == null);
     public bool HasEmptySlot => EmptySlotCount > 0;
     public IReadOnlyList<ToolData> RegisteredItems => registeredItems;
@@ -131,7 +133,7 @@ public sealed class ToolHotbarManager : MonoBehaviour
 
     public void SelectSlot(int index)
     {
-        if (index < 0 || index >= slots.Length || index == SelectedSlotIndex)
+        if (interactionLocked || index < 0 || index >= slots.Length || index == SelectedSlotIndex)
             return;
 
         SetSelectedSlot(index, true);
@@ -152,7 +154,7 @@ public sealed class ToolHotbarManager : MonoBehaviour
 
     public bool TryDropAt(int index)
     {
-        if (slots == null || index < 0 || index >= slots.Length)
+        if (interactionLocked || slots == null || index < 0 || index >= slots.Length)
             return false;
 
         ToolData item = GetToolAt(index);
@@ -221,6 +223,13 @@ public sealed class ToolHotbarManager : MonoBehaviour
         return false;
     }
 
+    public void SetInteractionLocked(bool locked)
+    {
+        interactionLocked = locked;
+        if (locked)
+            tooltip?.Hide();
+    }
+
     private void SetSelectedSlot(int index, bool notify)
     {
         SelectedSlotIndex = index;
@@ -233,7 +242,7 @@ public sealed class ToolHotbarManager : MonoBehaviour
 
     internal void BeginDrag(ToolSlotUI source, PointerEventData eventData)
     {
-        if (IsDragging || source == null || source.Data == null || source.IconImage == null || canvas == null)
+        if (interactionLocked || IsDragging || source == null || source.Data == null || source.IconImage == null || canvas == null)
             return;
 
         dragSource = source;
@@ -275,7 +284,7 @@ public sealed class ToolHotbarManager : MonoBehaviour
 
     internal void DropOn(ToolSlotUI destination)
     {
-        if (!IsDragging || destination == null)
+        if (interactionLocked || !IsDragging || destination == null)
             return;
 
         if (destination == dragSource)
