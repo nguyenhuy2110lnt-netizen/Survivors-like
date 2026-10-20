@@ -301,7 +301,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 441
+        y: 434
         width: 48
         height: 45
       alignment: 0
@@ -323,7 +323,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 441
+        y: 434
         width: 48
         height: 45
       alignment: 0
@@ -345,7 +345,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 396
+        y: 386
         width: 48
         height: 45
       alignment: 0
@@ -367,7 +367,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 48
-        y: 395
+        y: 386
         width: 48
         height: 45
       alignment: 0
