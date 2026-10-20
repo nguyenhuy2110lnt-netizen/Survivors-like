@@ -23,6 +23,7 @@ public sealed class WorldItem : MonoBehaviour
     private float pickupAllowedAt;
     private bool isThrowing;
     private bool isCollecting;
+    private bool initializedAtRuntime;
     private Vector3 defaultVisualScale;
 #if UNITY_EDITOR
     private bool editorVisualRefreshQueued;
@@ -48,7 +49,11 @@ public sealed class WorldItem : MonoBehaviour
         if (HasValidItemData)
         {
             ApplyItemDataVisuals();
-            pickupAllowedAt = Time.time;
+            // Manually authored scene items are collectible as soon as they
+            // start. A runtime drop already received its configured delay in
+            // Initialize(), which Start must not overwrite.
+            if (!initializedAtRuntime)
+                pickupAllowedAt = Time.time;
         }
         else
         {
@@ -96,6 +101,7 @@ public sealed class WorldItem : MonoBehaviour
         }
 
         itemData = data;
+        initializedAtRuntime = true;
         ApplyItemDataVisuals();
         itemVisual.sortingOrder = 2;
         itemVisual.transform.localPosition = Vector3.zero;

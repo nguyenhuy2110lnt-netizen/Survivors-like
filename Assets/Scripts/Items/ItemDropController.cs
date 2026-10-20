@@ -112,6 +112,51 @@ public sealed class ItemDropController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Creates a harvest reward at a world position while preserving the shared
+    /// WorldItem initialization, pickup delay, and drop animation behavior.
+    /// </summary>
+    public bool TryCreateRewardAt(ToolData item, Vector2 worldPosition, out WorldItem worldItem)
+    {
+        worldItem = null;
+        if (SceneManager.GetActiveScene().name != "Famer" || item == null)
+            return false;
+
+        GameObject prefab = item.WorldDropPrefab != null ? item.WorldDropPrefab : defaultWorldItemPrefab;
+        if (prefab == null)
+        {
+            Debug.LogWarning($"No WorldItem prefab is assigned for harvest reward '{item.ItemName}'.", this);
+            return false;
+        }
+
+        GameObject instance = null;
+        try
+        {
+            instance = Instantiate(prefab, worldPosition, Quaternion.identity);
+            if (instance == null || !instance.TryGetComponent(out worldItem) ||
+                !worldItem.Initialize(item, pickupDelayAfterDrop))
+            {
+                if (instance != null)
+                    Destroy(instance);
+                worldItem = null;
+                return false;
+            }
+
+            // A short upward start gives harvest drops a small pop at the crop cell.
+            worldItem.PlayDropAnimation(worldPosition + Vector2.up * 0.08f,
+                0.16f, 0.08f, 1, 0.04f, 0.08f);
+            return true;
+        }
+        catch (System.Exception exception)
+        {
+            if (instance != null)
+                Destroy(instance);
+            worldItem = null;
+            Debug.LogException(exception, this);
+            return false;
+        }
+    }
+
     private bool TryFindSafeLandingPosition(Vector2 facing, out Vector2 safePosition)
     {
         safePosition = default;

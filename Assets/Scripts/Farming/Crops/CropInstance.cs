@@ -1,0 +1,99 @@
+using UnityEngine;
+
+[DisallowMultipleComponent]
+public sealed class CropInstance : MonoBehaviour
+{
+    [SerializeField] private CropData cropData;
+    [SerializeField] private SpriteRenderer cropVisual;
+    [SerializeField] private bool debugGrowthLogging;
+
+    private CropManager owner;
+    private Vector3Int plantedCell;
+    private float plantedAt;
+    private int currentGrowthStage = -1;
+    private bool initialized;
+    private bool harvested;
+
+    public CropData Data => cropData;
+    public Vector3Int PlantedCell => plantedCell;
+    public int CurrentGrowthStage => currentGrowthStage;
+    public bool IsReadyToHarvest => initialized && !harvested && cropData != null &&
+                                    Time.time - plantedAt >= cropData.TotalGrowthDuration;
+    public bool IsHarvested => harvested;
+
+    private void Awake()
+    {
+        CacheReferences();
+    }
+
+    private void Update()
+    {
+        if (!initialized || harvested || cropData == null)
+            return;
+
+        float elapsed = Mathf.Max(0f, Time.time - plantedAt);
+        float duration = cropData.TotalGrowthDuration;
+
+        // Use stages 1, 2, and 3 during growth; the mature sprite is shown only
+        // when the full duration has elapsed. Stage 3 occupies the final quarter.
+        int stage = elapsed >= duration
+            ? 3
+            : Mathf.Min(2, Mathf.FloorToInt((elapsed / duration) * 4f));
+        SetGrowthStage(stage);
+    }
+
+    public bool Initialize(CropData data, Vector3Int cell, CropManager cropManager)
+    {
+        CacheReferences();
+        if (initialized || data == null || !data.IsValid || cropVisual == null || cropManager == null)
+            return false;
+
+        cropData = data;
+        plantedCell = cell;
+        owner = cropManager;
+        plantedAt = Time.time;
+        initialized = true;
+        harvested = false;
+        SetGrowthStage(0);
+        return cropVisual.sprite == cropData.GrowthStageSprites[0];
+    }
+
+    public bool TryMarkHarvested()
+    {
+        if (!IsReadyToHarvest || harvested)
+            return false;
+
+        harvested = true;
+        return true;
+    }
+
+    private void OnDestroy()
+    {
+        if (owner != null)
+            owner.NotifyCropDestroyed(this);
+    }
+
+    private void SetGrowthStage(int stage)
+    {
+        if (stage == currentGrowthStage || cropData == null || cropVisual == null ||
+            cropData.GrowthStageSprites == null || stage < 0 || stage >= cropData.GrowthStageSprites.Length)
+            return;
+
+        currentGrowthStage = stage;
+        Sprite nextSprite = cropData.GrowthStageSprites[stage];
+        if (cropVisual.sprite != nextSprite)
+            cropVisual.sprite = nextSprite;
+
+        if (debugGrowthLogging)
+        {
+            string state = stage == 3 ? "ready to harvest" : $"growth stage {stage + 1}";
+            Debug.Log($"{cropData.CropName} at {plantedCell}: {state}.", this);
+        }
+    }
+
+    private void CacheReferences()
+    {
+        if (cropVisual == null)
+            cropVisual = GetComponentInChildren<SpriteRenderer>(true);
+    }
+}

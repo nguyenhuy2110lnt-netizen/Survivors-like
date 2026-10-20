@@ -8,6 +8,13 @@ public sealed class FarmSoilManager : MonoBehaviour
 {
     private const string FarmSceneName = "Famer";
 
+    private enum PreviewMode
+    {
+        Hidden,
+        Hoe,
+        Planting
+    }
+
     public enum SoilCellState
     {
         Untilled,
@@ -31,7 +38,7 @@ public sealed class FarmSoilManager : MonoBehaviour
 
     private readonly Dictionary<Vector3Int, SoilCellState> soilStates = new Dictionary<Vector3Int, SoilCellState>();
     private HashSet<TileBase> tillableTileLookup;
-    private bool gridPreviewVisible;
+    private PreviewMode previewMode;
     private bool hasHoveredCell;
     private Vector3Int lastHoveredCell;
 
@@ -89,6 +96,18 @@ public sealed class FarmSoilManager : MonoBehaviour
                IsTillableCell(cellPosition) && !IsTilled(cellPosition);
     }
 
+    public bool CanPlant(Vector3Int cellPosition)
+    {
+        return SceneManager.GetActiveScene().name == FarmSceneName &&
+               IsTillableCell(cellPosition) && IsTilled(cellPosition);
+    }
+
+    public bool CanResetToUntilled(Vector3Int cellPosition)
+    {
+        return SceneManager.GetActiveScene().name == FarmSceneName &&
+               tilledSoil != null && IsTillableCell(cellPosition) && IsTilled(cellPosition);
+    }
+
     public bool Till(Vector3Int cellPosition)
     {
         if (!CanTill(cellPosition))
@@ -97,26 +116,73 @@ public sealed class FarmSoilManager : MonoBehaviour
         // The original Ground Objects tile remains untouched beneath this transparent overlay.
         tilledSoil.SetTile(cellPosition, tilledSoilTile);
         soilStates[cellPosition] = SoilCellState.Tilled;
+        RebuildGridPreview();
+        return true;
+    }
+
+    public bool ResetToUntilled(Vector3Int cellPosition)
+    {
+        if (!CanResetToUntilled(cellPosition))
+            return false;
+
+        // Remove only the transparent overlay; the original ground art remains intact.
+        tilledSoil.SetTile(cellPosition, null);
+        soilStates.Remove(cellPosition);
+        RebuildGridPreview();
+        ClearHoverPreview();
         return true;
     }
 
     public void SetGridPreviewVisible(bool visible)
     {
-        gridPreviewVisible = visible;
-        if (farmGridPreview != null)
+        if (visible)
+            SetPreviewMode(PreviewMode.Hoe);
+        else if (previewMode == PreviewMode.Hoe)
+            SetPreviewMode(PreviewMode.Hidden);
+        else if (previewMode == PreviewMode.Hidden)
         {
-            TilemapRenderer gridRenderer = farmGridPreview.GetComponent<TilemapRenderer>();
+            TilemapRenderer gridRenderer = farmGridPreview != null
+                ? farmGridPreview.GetComponent<TilemapRenderer>()
+                : null;
             if (gridRenderer != null)
-                gridRenderer.enabled = visible;
-        }
-
-        if (!visible)
+                gridRenderer.enabled = false;
             ClearHoverPreview();
+        }
+    }
+
+    public void SetPlantingPreviewVisible(bool visible)
+    {
+        if (visible)
+            SetPreviewMode(PreviewMode.Planting);
+        else if (previewMode == PreviewMode.Planting)
+            SetPreviewMode(PreviewMode.Hidden);
     }
 
     public void ShowHoverPreview(Vector3Int cellPosition)
     {
-        if (!gridPreviewVisible || hoverCellPreview == null || hoverCellTile == null || !CanTill(cellPosition))
+        if (previewMode != PreviewMode.Hoe || hoverCellPreview == null || hoverCellTile == null || !CanTill(cellPosition))
+        {
+            ClearHoverPreview();
+            return;
+        }
+
+        if (!hasHoveredCell || lastHoveredCell != cellPosition)
+        {
+            hoverCellPreview.ClearAllTiles();
+            hoverCellPreview.SetTile(cellPosition, hoverCellTile);
+            lastHoveredCell = cellPosition;
+            hasHoveredCell = true;
+        }
+
+        TilemapRenderer hoverRenderer = hoverCellPreview.GetComponent<TilemapRenderer>();
+        if (hoverRenderer != null)
+            hoverRenderer.enabled = true;
+    }
+
+    public void ShowPlantHoverPreview(Vector3Int cellPosition, bool canPlant)
+    {
+        if (previewMode != PreviewMode.Planting || hoverCellPreview == null || hoverCellTile == null ||
+            !canPlant || !CanPlant(cellPosition))
         {
             ClearHoverPreview();
             return;
@@ -160,9 +226,28 @@ public sealed class FarmSoilManager : MonoBehaviour
         // excludes every decorative edge/corner and all non-farm terrain.
         foreach (Vector3Int cellPosition in groundObjects.cellBounds.allPositionsWithin)
         {
-            if (IsTillableCell(cellPosition))
+            bool showCell = IsTillableCell(cellPosition) &&
+                            (previewMode == PreviewMode.Hoe ||
+                             (previewMode == PreviewMode.Planting && IsTilled(cellPosition)));
+            if (showCell)
                 farmGridPreview.SetTile(cellPosition, gridCellTile);
         }
+    }
+
+    private void SetPreviewMode(PreviewMode mode)
+    {
+        if (previewMode == mode)
+            return;
+
+        previewMode = mode;
+        RebuildGridPreview();
+        TilemapRenderer gridRenderer = farmGridPreview != null
+            ? farmGridPreview.GetComponent<TilemapRenderer>()
+            : null;
+        if (gridRenderer != null)
+            gridRenderer.enabled = mode != PreviewMode.Hidden;
+
+        ClearHoverPreview();
     }
 
     private void EnsureTillableTileLookup()
