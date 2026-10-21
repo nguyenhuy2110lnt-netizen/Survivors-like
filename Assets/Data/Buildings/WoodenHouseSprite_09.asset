@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18d21177d70c4f2e8a88047670252b10, type: 3}
+  m_Name: WoodenHouseSprite_09
+  m_EditorClassIdentifier: Assembly-CSharp::BuildingData
+  buildingId: wooden-house-sprite-9
+  buildingName: Wooden House_9
+  description: 'Category: Roof. Individually selectable sliced building piece.'
+  buildingIcon: {fileID: 116605105, guid: 86e8494c961ea6542905d9a7c8487258, type: 3}
+  buildingPrefab: {fileID: 100000, guid: af072710c42048b9a3ca5e8dcb28a944, type: 3}
+  partKind: 4
+  spriteVariants:
+  - {fileID: 116605105, guid: 86e8494c961ea6542905d9a7c8487258, type: 3}
+  doorAnimationFrames: []
+  doorFrameDuration: 0.09
+  placementSize: {x: 1, y: 1}
+  requireWalkableGround: 1
+  allowOnFarmCells: 0
+  avoidBlockingColliders: 1
+  craftingRequirements:
+  - materialName: Wood
+    requiredAmount: 0
+  - materialName: Stone
+    requiredAmount: 0

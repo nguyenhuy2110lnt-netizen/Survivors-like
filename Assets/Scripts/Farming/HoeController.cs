@@ -27,7 +27,7 @@ public sealed class HoeController : MonoBehaviour
     private void Update()
     {
         bool hoeSelected = SceneManager.GetActiveScene().name == FarmSceneName &&
-                           hotbar != null && !hotbar.IsDragging && hoeTool != null &&
+                           hotbar != null && !hotbar.IsDragging && !hotbar.InteractionLocked && hoeTool != null &&
                            hotbar.SelectedTool == hoeTool && soilManager != null && gameplayCamera != null;
 
         if (soilManager == null)

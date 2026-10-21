@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18d21177d70c4f2e8a88047670252b10, type: 3}
+  m_Name: WoodenRoofData
+  m_EditorClassIdentifier: Assembly-CSharp::BuildingData
+  buildingId: wooden-roof
+  buildingName: Wooden Roof
+  description: Place roof cells independently. Adjacent roof cells fade together when entered.
+  buildingIcon: {fileID: 2095621696493076028, guid: 86e8494c961ea6542905d9a7c8487258, type: 3}
+  buildingPrefab: {fileID: 100000, guid: af072710c42048b9a3ca5e8dcb28a944, type: 3}
+  partKind: 4
+  spriteVariants:
+  - {fileID: 2095621696493076028, guid: 86e8494c961ea6542905d9a7c8487258, type: 3}
+  - {fileID: 1635237724, guid: 86e8494c961ea6542905d9a7c8487258, type: 3}
+  - {fileID: -967498842, guid: 86e8494c961ea6542905d9a7c8487258, type: 3}
+  - {fileID: 116605105, guid: 86e8494c961ea6542905d9a7c8487258, type: 3}
+  - {fileID: -1601893776, guid: 86e8494c961ea6542905d9a7c8487258, type: 3}
+  - {fileID: 1721440042, guid: 86e8494c961ea6542905d9a7c8487258, type: 3}
+  - {fileID: 1782001175, guid: 86e8494c961ea6542905d9a7c8487258, type: 3}
+  - {fileID: 1719720073, guid: 86e8494c961ea6542905d9a7c8487258, type: 3}
+  - {fileID: 309516277, guid: 86e8494c961ea6542905d9a7c8487258, type: 3}
+  - {fileID: -1839532303, guid: 86e8494c961ea6542905d9a7c8487258, type: 3}
+  - {fileID: -1724361763, guid: 86e8494c961ea6542905d9a7c8487258, type: 3}
+  - {fileID: -2034503514, guid: 86e8494c961ea6542905d9a7c8487258, type: 3}
+  - {fileID: -1847750103, guid: 86e8494c961ea6542905d9a7c8487258, type: 3}
+  - {fileID: -454559698, guid: 86e8494c961ea6542905d9a7c8487258, type: 3}
+  - {fileID: 498677447, guid: 86e8494c961ea6542905d9a7c8487258, type: 3}
+  doorAnimationFrames: []
+  doorFrameDuration: 0.09
+  placementSize: {x: 1, y: 1}
+  requireWalkableGround: 1
+  allowOnFarmCells: 0
+  avoidBlockingColliders: 1
+  craftingRequirements:
+  - materialName: Wood
+    requiredAmount: 0
+  - materialName: Stone
+    requiredAmount: 0

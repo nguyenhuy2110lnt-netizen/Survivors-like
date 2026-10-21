@@ -1,0 +1,187 @@
+using UnityEngine;
+
+[DisallowMultipleComponent]
+[RequireComponent(typeof(SpriteRenderer))]
+[RequireComponent(typeof(BuildingInstance))]
+public sealed class BuildingPiece : MonoBehaviour
+{
+    [SerializeField] private SpriteRenderer visual;
+    [SerializeField] private BoxCollider2D solidCollider;
+
+    private BuildingData sourceData;
+    private BuildingPartKind partKind;
+    private Vector3Int cell;
+    private int variantIndex;
+    private bool manualVariant;
+    private bool demolitionClaimed;
+
+    public BuildingData SourceData => sourceData;
+    public BuildingPartKind PartKind => partKind;
+    public Vector3Int Cell => cell;
+    public SpriteRenderer Visual => visual;
+    public int VariantIndex => variantIndex;
+    public bool HasManualVariant => manualVariant;
+
+    public bool TryClaimDemolition()
+    {
+        if (demolitionClaimed || !gameObject.activeInHierarchy)
+            return false;
+
+        demolitionClaimed = true;
+        Collider2D[] colliders = GetComponentsInChildren<Collider2D>(true);
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            if (colliders[i] != null)
+                colliders[i].enabled = false;
+        }
+
+        HouseDoorController door = GetComponentInChildren<HouseDoorController>(true);
+        if (door != null)
+            door.PrepareForRemoval();
+
+        return true;
+    }
+
+    public void SetCell(Vector3Int mapCell)
+    {
+        cell = mapCell;
+    }
+
+    public void SetVariantSelection(int index, bool manuallySelected)
+    {
+        variantIndex = sourceData != null ? Mathf.Clamp(index, 0, sourceData.VariantCount - 1) : 0;
+        manualVariant = manuallySelected;
+        SetPlacementSprite(sourceData != null ? sourceData.GetPlacementSprite(variantIndex) : null);
+    }
+
+    public void DeactivateForReplacement()
+    {
+        gameObject.SetActive(false);
+    }
+
+    public void Configure(BuildingData data, Sprite sprite, Vector3Int mapCell, Vector2 cellSize, bool preview)
+    {
+        sourceData = data;
+        partKind = data != null ? data.PartKind : BuildingPartKind.Wall;
+        cell = mapCell;
+        CacheReferences();
+
+        if (visual != null)
+        {
+            visual.sprite = sprite;
+            visual.color = Color.white;
+            visual.enabled = sprite != null;
+            visual.sortingOrder = GetSortingOrder(partKind);
+            visual.sortingLayerName = partKind == BuildingPartKind.Roof || partKind == BuildingPartKind.Other
+                ? "Objects"
+                : "Background";
+        }
+
+        Vector2 colliderSize = new Vector2(
+            Mathf.Max(0.05f, Mathf.Abs(cellSize.x) * 0.88f),
+            Mathf.Max(0.05f, Mathf.Abs(cellSize.y) * 0.88f));
+
+        // A window is a complete wall segment with a window drawn into it,
+        // not a non-solid decoration layered over a separate wall.
+        bool solid = BuildingPartRules.IsStructural(partKind);
+        if (solidCollider != null)
+        {
+            solidCollider.isTrigger = false;
+            solidCollider.size = colliderSize;
+            solidCollider.offset = Vector2.zero;
+            solidCollider.enabled = solid && !preview;
+        }
+
+        if (partKind == BuildingPartKind.Door && data != null)
+        {
+            BoxCollider2D doorwaySensor = GetOrAddSensorCollider();
+            doorwaySensor.size = new Vector2(Mathf.Abs(cellSize.x) * 0.96f, Mathf.Abs(cellSize.y) * 0.68f);
+            doorwaySensor.offset = new Vector2(0f, -Mathf.Abs(cellSize.y) * 0.16f);
+            doorwaySensor.isTrigger = true;
+            doorwaySensor.enabled = !preview;
+
+            HouseDoorController door = GetComponent<HouseDoorController>();
+            if (door == null)
+                door = gameObject.AddComponent<HouseDoorController>();
+            door.Configure(visual, solidCollider, doorwaySensor, data.DoorAnimationFrames,
+                data.DoorFrameDuration, data.DoorInteractionRange, data.DoorInteractionPromptPrefab, preview);
+            door.enabled = !preview;
+        }
+        else if (partKind == BuildingPartKind.Roof)
+        {
+            BoxCollider2D interiorSensor = GetOrAddSensorCollider();
+            interiorSensor.size = new Vector2(Mathf.Abs(cellSize.x), Mathf.Abs(cellSize.y));
+            interiorSensor.offset = Vector2.zero;
+            interiorSensor.isTrigger = true;
+            interiorSensor.enabled = !preview;
+
+            HouseRoofController roof = GetComponent<HouseRoofController>();
+            if (roof == null)
+                roof = gameObject.AddComponent<HouseRoofController>();
+            roof.Configure(cell, visual, interiorSensor);
+            roof.enabled = !preview;
+        }
+        else
+        {
+            BoxCollider2D sensor = GetComponent<BoxCollider2D>();
+            if (sensor != solidCollider && sensor != null)
+                sensor.enabled = false;
+        }
+
+        BuildingInstance instance = GetComponent<BuildingInstance>();
+        instance.RefreshPreviewComponents();
+        if (preview)
+            instance.PreparePlacementPreview();
+    }
+
+    public void SetPlacementSprite(Sprite sprite)
+    {
+        CacheReferences();
+        if (visual != null)
+            visual.sprite = sprite;
+    }
+
+    private void CacheReferences()
+    {
+        if (visual == null)
+            visual = GetComponent<SpriteRenderer>();
+        if (solidCollider == null)
+        {
+            BoxCollider2D[] colliders = GetComponents<BoxCollider2D>();
+            for (int i = 0; i < colliders.Length; i++)
+            {
+                if (colliders[i] != null && !colliders[i].isTrigger)
+                {
+                    solidCollider = colliders[i];
+                    break;
+                }
+            }
+        }
+    }
+
+    private BoxCollider2D GetOrAddSensorCollider()
+    {
+        BoxCollider2D[] colliders = GetComponents<BoxCollider2D>();
+        for (int i = 0; i < colliders.Length; i++)
+        {
+            if (colliders[i] != null && colliders[i] != solidCollider && colliders[i].isTrigger)
+                return colliders[i];
+        }
+
+        return gameObject.AddComponent<BoxCollider2D>();
+    }
+
+    private static int GetSortingOrder(BuildingPartKind kind)
+    {
+        switch (kind)
+        {
+            case BuildingPartKind.Wall: return 4;
+            case BuildingPartKind.Window: return 4;
+            case BuildingPartKind.Door: return 5;
+            case BuildingPartKind.Roof: return 1;
+            case BuildingPartKind.Other: return 2;
+            default: return 0;
+        }
+    }
+
+}
