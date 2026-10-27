@@ -8,6 +8,7 @@ public sealed class BuildingMenuUI : MonoBehaviour
 {
     [Header("Scene References")]
     [SerializeField] private BuildingPlacementController placementController;
+    [SerializeField] private ToolHotbarManager inventory;
     [SerializeField] private RectTransform tooltipPanel;
     [SerializeField] private TMP_Text buildingNameText;
     [SerializeField] private TMP_Text descriptionText;
@@ -22,6 +23,8 @@ public sealed class BuildingMenuUI : MonoBehaviour
     [SerializeField, Min(0f)] private float screenMargin = 8f;
 
     private readonly List<Transform> materialRows = new List<Transform>(4);
+    private BuildingData currentTooltipData;
+    private ToolHotbarManager subscribedInventory;
 
     private void Awake()
     {
@@ -29,6 +32,17 @@ public sealed class BuildingMenuUI : MonoBehaviour
         CacheExistingRows();
         if (tooltipPanel != null)
             tooltipPanel.gameObject.SetActive(false);
+    }
+
+    private void OnEnable()
+    {
+        CacheReferences();
+        SubscribeToInventory();
+    }
+
+    private void OnDisable()
+    {
+        UnsubscribeFromInventory();
     }
 
     public void RequestPlacement(BuildingData data)
@@ -45,6 +59,8 @@ public sealed class BuildingMenuUI : MonoBehaviour
             return;
 
         CacheReferences();
+        SubscribeToInventory();
+        currentTooltipData = data;
         if (buildingNameText != null)
             buildingNameText.text = data.BuildingName;
         if (descriptionText != null)
@@ -59,12 +75,7 @@ public sealed class BuildingMenuUI : MonoBehaviour
             tooltipIcon.raycastTarget = false;
         }
 
-        BuildingMaterialRequirement[] requirements = data.CraftingRequirements;
-        EnsureMaterialRows(requirements.Length);
-        for (int i = 0; i < requirements.Length; i++)
-            SetMaterialRow(materialRows[i], requirements[i]);
-        for (int i = requirements.Length; i < materialRows.Count; i++)
-            materialRows[i].gameObject.SetActive(false);
+        RefreshMaterialRows();
 
         tooltipPanel.gameObject.SetActive(true);
         PositionTooltip(sourceSlot);
@@ -72,8 +83,52 @@ public sealed class BuildingMenuUI : MonoBehaviour
 
     public void HideTooltip()
     {
+        currentTooltipData = null;
         if (tooltipPanel != null)
             tooltipPanel.gameObject.SetActive(false);
+    }
+
+    private void RefreshMaterialRows()
+    {
+        if (currentTooltipData == null)
+            return;
+
+        BuildingMaterialRequirement[] requirements = currentTooltipData.CraftingRequirements;
+        EnsureMaterialRows(requirements.Length);
+        int visibleCount = Mathf.Min(requirements.Length, materialRows.Count);
+        for (int i = 0; i < visibleCount; i++)
+            SetMaterialRow(materialRows[i], requirements[i]);
+        for (int i = visibleCount; i < materialRows.Count; i++)
+            materialRows[i].gameObject.SetActive(false);
+    }
+
+    private void SubscribeToInventory()
+    {
+        if (inventory == null)
+            inventory = ToolHotbarManager.Instance != null
+                ? ToolHotbarManager.Instance
+                : Object.FindFirstObjectByType<ToolHotbarManager>();
+
+        if (subscribedInventory == inventory)
+            return;
+
+        UnsubscribeFromInventory();
+        subscribedInventory = inventory;
+        if (subscribedInventory != null && isActiveAndEnabled)
+            subscribedInventory.InventoryChanged += OnInventoryChanged;
+    }
+
+    private void UnsubscribeFromInventory()
+    {
+        if (subscribedInventory != null)
+            subscribedInventory.InventoryChanged -= OnInventoryChanged;
+        subscribedInventory = null;
+    }
+
+    private void OnInventoryChanged()
+    {
+        if (tooltipPanel != null && tooltipPanel.gameObject.activeInHierarchy)
+            RefreshMaterialRows();
     }
 
     private void CacheReferences()
@@ -101,6 +156,8 @@ public sealed class BuildingMenuUI : MonoBehaviour
             canvas = GetComponentInParent<Canvas>();
         if (placementController == null)
             placementController = BuildingPlacementController.Instance;
+        if (inventory == null)
+            inventory = ToolHotbarManager.Instance;
         if (tooltipIcon == null && tooltipPanel != null)
         {
             Transform icon = tooltipPanel.Find("TooltipIcon");
@@ -145,20 +202,33 @@ public sealed class BuildingMenuUI : MonoBehaviour
             materialRows[i].gameObject.SetActive(i < requiredCount);
     }
 
-    private static void SetMaterialRow(Transform row, BuildingMaterialRequirement requirement)
+    private void SetMaterialRow(Transform row, BuildingMaterialRequirement requirement)
     {
         if (row == null)
             return;
 
         row.gameObject.SetActive(true);
+        ToolData material = requirement.MaterialData;
+        Transform iconTransform = row.Find("MaterialIcon");
+        Image materialIcon = iconTransform != null ? iconTransform.GetComponent<Image>() : null;
+        if (materialIcon != null)
+        {
+            Sprite icon = material != null ? material.Icon : null;
+            materialIcon.sprite = icon;
+            materialIcon.preserveAspect = true;
+            materialIcon.raycastTarget = false;
+            materialIcon.enabled = icon != null;
+        }
+
+        int ownedAmount = inventory != null && material != null ? inventory.CountItems(material) : 0;
         TMP_Text[] labels = row.GetComponentsInChildren<TMP_Text>(true);
         for (int i = 0; i < labels.Length; i++)
         {
             labels[i].raycastTarget = false;
             if (labels[i].name == "MaterialName")
-                labels[i].text = requirement.MaterialName;
+                labels[i].text = requirement.DisplayName;
             else if (labels[i].name == "MaterialAmount")
-                labels[i].text = $"0/{requirement.RequiredAmount}";
+                labels[i].text = $"{ownedAmount}/{requirement.RequiredAmount}";
         }
 
         Graphic[] graphics = row.GetComponentsInChildren<Graphic>(true);

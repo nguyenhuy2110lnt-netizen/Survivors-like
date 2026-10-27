@@ -44,6 +44,10 @@ public sealed class BuildingData : ScriptableObject
     [SerializeField] private Sprite buildingIcon;
     [SerializeField] private GameObject buildingPrefab;
 
+    [Header("Roof Visibility")]
+    [Tooltip("Fade this piece with an adjacent connected roof. Enable for roof accessories such as Building 26's chimney.")]
+    [SerializeField] private bool fadeWithConnectedRoof;
+
     [Header("Modular Part")]
     [SerializeField] private BuildingPartKind partKind;
     [Tooltip("Wall and roof variants are cycled with the mouse wheel while placing. The order is explicit and never randomized.")]
@@ -69,6 +73,7 @@ public sealed class BuildingData : ScriptableObject
     public string Description => description;
     public Sprite BuildingIcon => buildingIcon;
     public GameObject BuildingPrefab => buildingPrefab;
+    public bool FadeWithConnectedRoof => fadeWithConnectedRoof;
     public BuildingPartKind PartKind => partKind;
     public Sprite[] SpriteVariants => spriteVariants ?? Array.Empty<Sprite>();
     public Sprite[] DoorAnimationFrames => doorAnimationFrames ?? Array.Empty<Sprite>();
@@ -124,14 +129,28 @@ public sealed class BuildingData : ScriptableObject
 [Serializable]
 public struct BuildingMaterialRequirement
 {
+    [Tooltip("Preferred item reference. MaterialName remains for existing assets that still use the legacy name field.")]
+    [SerializeField] private ToolData materialData;
     [SerializeField] private string materialName;
     [SerializeField, Min(0)] private int requiredAmount;
 
+    public ToolData MaterialData => materialData;
     public string MaterialName => materialName;
+    public string DisplayName => !string.IsNullOrWhiteSpace(materialName)
+        ? materialName
+        : materialData != null ? materialData.ItemName : string.Empty;
     public int RequiredAmount => Mathf.Max(0, requiredAmount);
+
+    public BuildingMaterialRequirement(ToolData data, int amount)
+    {
+        materialData = data;
+        materialName = data != null ? data.ItemName : string.Empty;
+        requiredAmount = Mathf.Max(0, amount);
+    }
 
     public BuildingMaterialRequirement(string name, int amount)
     {
+        materialData = null;
         materialName = name;
         requiredAmount = Mathf.Max(0, amount);
     }

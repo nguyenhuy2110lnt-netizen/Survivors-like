@@ -18,9 +18,11 @@ public sealed class ItemPickupController : MonoBehaviour
 
     private readonly List<Collider2D> overlapBuffer = new List<Collider2D>(48);
     private readonly HashSet<WorldItem> activePickups = new HashSet<WorldItem>();
+    private readonly Dictionary<string, int> pendingPickupCounts = new Dictionary<string, int>();
     private ContactFilter2D itemFilter;
     private float nextOverlapCheck;
-    private bool waitingForInventorySpace;
+
+    public float PickupDetectionRadius => Mathf.Max(0.1f, pickupDetectionRadius);
 
     private void OnEnable()
     {
@@ -47,23 +49,14 @@ public sealed class ItemPickupController : MonoBehaviour
     private void Update()
     {
         if (SceneManager.GetActiveScene().name != "Famer" || player == null || inventory == null ||
-            waitingForInventorySpace || Time.time < nextOverlapCheck)
+            Time.time < nextOverlapCheck)
             return;
 
         nextOverlapCheck = Time.time + Mathf.Max(0.01f, overlapCheckInterval);
-        int availableSlots = inventory.EmptySlotCount - activePickups.Count;
-        if (availableSlots <= 0)
-        {
-            if (debugLogging && !waitingForInventorySpace)
-                Debug.Log("[ItemPickup] Pickup blocked: inventory is full.", this);
-            waitingForInventorySpace = true;
-            return;
-        }
-
         overlapBuffer.Clear();
-        Physics2D.OverlapCircle(player.transform.position, pickupDetectionRadius, itemFilter, overlapBuffer);
+        Physics2D.OverlapCircle(player.transform.position, PickupDetectionRadius, itemFilter, overlapBuffer);
 
-        for (int i = 0; i < overlapBuffer.Count && availableSlots > 0; i++)
+        for (int i = 0; i < overlapBuffer.Count; i++)
         {
             Collider2D hit = overlapBuffer[i];
             if (hit == null)
@@ -72,11 +65,18 @@ public sealed class ItemPickupController : MonoBehaviour
             WorldItem item = hit.GetComponentInParent<WorldItem>();
             if (item == null || activePickups.Contains(item) || !item.CanPickup)
                 continue;
+            if (item.ItemData == null || string.IsNullOrWhiteSpace(item.ItemData.ItemId))
+                continue;
+
+            string itemId = item.ItemData.ItemId;
+            pendingPickupCounts.TryGetValue(itemId, out int pendingCount);
+            if (!inventory.CanAddItem(item.ItemData, pendingCount))
+                continue;
 
             if (item.TryBeginPickup(inventory, player.transform, pickupAnimationDuration, OnPickupCompleted))
             {
                 activePickups.Add(item);
-                availableSlots--;
+                pendingPickupCounts[itemId] = pendingCount + 1;
                 if (debugLogging)
                     Debug.Log($"[ItemPickup] Item detected in range: {item.ItemData.ItemName}.", item);
             }
@@ -85,12 +85,7 @@ public sealed class ItemPickupController : MonoBehaviour
 
     private void OnInventoryChanged()
     {
-        if (inventory == null)
-            return;
-
-        waitingForInventorySpace = inventory.EmptySlotCount <= activePickups.Count;
-        if (!waitingForInventorySpace)
-            nextOverlapCheck = 0f;
+        nextOverlapCheck = 0f;
     }
 
     private void OnPickupCompleted(WorldItem item, bool added)
@@ -98,6 +93,15 @@ public sealed class ItemPickupController : MonoBehaviour
         if (item != null)
         {
             activePickups.Remove(item);
+            if (item.ItemData != null && !string.IsNullOrWhiteSpace(item.ItemData.ItemId) &&
+                pendingPickupCounts.TryGetValue(item.ItemData.ItemId, out int pendingCount))
+            {
+                if (pendingCount <= 1)
+                    pendingPickupCounts.Remove(item.ItemData.ItemId);
+                else
+                    pendingPickupCounts[item.ItemData.ItemId] = pendingCount - 1;
+            }
+
             if (debugLogging)
             {
                 string itemName = item.ItemData != null ? item.ItemData.ItemName : item.name;
@@ -107,15 +111,7 @@ public sealed class ItemPickupController : MonoBehaviour
             }
         }
 
-        if (inventory != null && inventory.EmptySlotCount > activePickups.Count)
-        {
-            waitingForInventorySpace = false;
-            nextOverlapCheck = 0f;
-        }
-        else
-        {
-            waitingForInventorySpace = true;
-        }
+        nextOverlapCheck = 0f;
     }
 
     private void OnDrawGizmosSelected()
@@ -124,6 +120,6 @@ public sealed class ItemPickupController : MonoBehaviour
             return;
 
         Gizmos.color = new Color(1f, 0.82f, 0.2f, 0.65f);
-        Gizmos.DrawWireSphere(player.transform.position, pickupDetectionRadius);
+        Gizmos.DrawWireSphere(player.transform.position, PickupDetectionRadius);
     }
 }

@@ -29,6 +29,7 @@ public sealed class BuildingPlacementController : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float previewAlpha = 0.5f;
     [SerializeField] private Color validPreviewColor = new Color(0.62f, 1f, 0.62f, 1f);
     [SerializeField] private Color invalidPreviewColor = new Color(1f, 0.55f, 0.55f, 1f);
+    [SerializeField] private Color insufficientMaterialsPreviewColor = Color.red;
     [SerializeField] private bool returnToNormalAfterPlacement;
     [SerializeField] private bool logPlacementDiagnostics;
 
@@ -45,12 +46,12 @@ public sealed class BuildingPlacementController : MonoBehaviour
     private Vector3Int committedPlacementCell;
     private bool isPlacing;
     private bool previousHotbarLock;
-    private bool previousMovementSuppression;
     private Tile runtimeFloorTile;
     private bool hasLastDiagnostic;
     private Vector3Int lastDiagnosticCell;
     private bool lastDiagnosticValid;
     private string lastDiagnosticReason;
+    private readonly HashSet<Vector3Int> consumedFloorCells = new HashSet<Vector3Int>();
 
     public static BuildingPlacementController Instance { get; private set; }
     public static bool PlacementModeActive => Instance != null && Instance.isPlacing;
@@ -87,7 +88,7 @@ public sealed class BuildingPlacementController : MonoBehaviour
         }
 
         Mouse mouse = Mouse.current;
-        if (mouse != null && mouse.middleButton.wasPressedThisFrame && !PointerIsOverUI() &&
+        if (mouse != null && mouse.middleButton.wasPressedThisFrame && !isPlacing && !PointerIsOverUI() &&
             (hotbar == null || !hotbar.IsDragging))
             TryDemolishAt(mouse.position.ReadValue());
 
@@ -166,14 +167,23 @@ public sealed class BuildingPlacementController : MonoBehaviour
         previewPart.SetCell(anchorCell);
         SetPreviewActive(true);
 
-        bool valid = TryValidatePlacement(anchorCell, selectedBuilding, out string rejectionReason);
-        previewInstance.SetPlacementPreviewTint(valid ? validPreviewColor : invalidPreviewColor, previewAlpha);
-        ReportPlacementValidation(anchorCell, valid, rejectionReason, mouse.position.ReadValue());
+        bool positionValid = TryValidatePlacement(anchorCell, selectedBuilding, out string rejectionReason);
+        bool materialsAvailable = TryGetBuildingMaterialCosts(selectedBuilding, out _, out _, false);
+        bool valid = positionValid && materialsAvailable;
+        Color previewTint = !materialsAvailable
+            ? insufficientMaterialsPreviewColor
+            : positionValid ? validPreviewColor : invalidPreviewColor;
+        previewInstance.SetPlacementPreviewTint(previewTint, previewAlpha);
+        string validationReason = !positionValid && !materialsAvailable
+            ? $"{rejectionReason}; required materials are missing or invalid"
+            : !positionValid ? rejectionReason
+            : materialsAvailable ? string.Empty : "required materials are missing or invalid";
+        ReportPlacementValidation(anchorCell, valid, validationReason, mouse.position.ReadValue());
         if (mouse.leftButton.wasPressedThisFrame)
         {
             LogPlacementDiagnostic(valid
                 ? $"Left-click received at screen position {mouse.position.ReadValue()} for '{selectedBuilding.BuildingName}' at cell {anchorCell}; confirmation will run."
-                : $"Left-click received at screen position {mouse.position.ReadValue()} for '{selectedBuilding.BuildingName}' at cell {anchorCell}, but validation rejected it: {rejectionReason}.");
+                : $"Left-click received at screen position {mouse.position.ReadValue()} for '{selectedBuilding.BuildingName}' at cell {anchorCell}, but validation rejected it: {validationReason}.");
             if (valid)
             {
                 string confirmedBuildingName = selectedBuilding.BuildingName;
@@ -263,14 +273,8 @@ public sealed class BuildingPlacementController : MonoBehaviour
         previewObject.name = $"{data.BuildingName} (Placement Preview)";
         previewObject.SetActive(false);
         previousHotbarLock = hotbar.InteractionLocked;
-        previousMovementSuppression = player.InputHandler != null && player.InputHandler.IsMovementSuppressed;
         isPlacing = true;
         hotbar.SetInteractionLocked(true);
-        if (player.InputHandler != null)
-            player.InputHandler.SetMovementSuppressed(true);
-        player.SetVelocity(Vector2.zero);
-        if (player.StateMachine != null && player.StateMachine.CurrentState == player.MoveState)
-            player.StateMachine.ChangeState(player.IdleState);
 
         LogPlacementDiagnostic($"Preview started for '{data.BuildingName}' ({data.PartKind}); sprite '{data.GetPlacementSprite(0).name}', prefab '{data.BuildingPrefab.name}'.");
 
@@ -298,12 +302,6 @@ public sealed class BuildingPlacementController : MonoBehaviour
         hasPreviewCell = false;
         suppressPreviewAtCommittedCell = false;
         hasLastDiagnostic = false;
-        if (player != null)
-        {
-            player.SetVelocity(Vector2.zero);
-            if (player.InputHandler != null)
-                player.InputHandler.SetMovementSuppressed(previousMovementSuppression);
-        }
         if (hotbar != null)
             hotbar.SetInteractionLocked(previousHotbarLock);
     }
@@ -403,6 +401,16 @@ public sealed class BuildingPlacementController : MonoBehaviour
         Sprite expectedSprite = dataBeingPlaced.GetPlacementSprite(selectedVariant);
         LogPlacementDiagnostic($"ConfirmPlacement started for '{dataBeingPlaced.BuildingName}' at cell {cellBeingPlaced}, world position {previewPosition}, variant {selectedVariant}, sprite '{(expectedSprite != null ? expectedSprite.name : "<none>")}', previewActive={previewObject.activeInHierarchy}.");
 
+        if (!TryValidatePlacement(cellBeingPlaced, dataBeingPlaced, out string placementFailure))
+        {
+            LogPlacementDiagnostic($"ConfirmPlacement rejected '{dataBeingPlaced.BuildingName}' at cell {cellBeingPlaced}: {placementFailure}.");
+            return false;
+        }
+
+        if (!TryGetBuildingMaterialCosts(dataBeingPlaced, out List<ToolData> materialItems,
+                out List<int> materialAmounts))
+            return false;
+
         if (selectedBuilding.PartKind == BuildingPartKind.Floor)
         {
             if (runtimeFloorTile == null || buildingFloorTilemap == null)
@@ -410,8 +418,24 @@ public sealed class BuildingPlacementController : MonoBehaviour
                 Debug.LogWarning("Floor placement was cancelled because the runtime floor tile or BuildingFloorTilemap is missing.", this);
                 return false;
             }
+
+            TileBase previousTile = buildingFloorTilemap.GetTile(previewCell);
+            Sprite previousRuntimeFloorSprite = runtimeFloorTile.sprite;
             runtimeFloorTile.sprite = selectedBuilding.GetPlacementSprite(selectedVariant);
             buildingFloorTilemap.SetTile(previewCell, runtimeFloorTile);
+            if (buildingFloorTilemap.GetTile(previewCell) != runtimeFloorTile)
+            {
+                RestoreFloorTile(previewCell, previousTile, previousRuntimeFloorSprite);
+                Debug.LogWarning("Floor placement was cancelled because the BuildingFloorTilemap did not accept the tile.", this);
+                return false;
+            }
+
+            if (!TryConsumeBuildingMaterials(materialItems, materialAmounts))
+            {
+                RestoreFloorTile(previewCell, previousTile, previousRuntimeFloorSprite);
+                return false;
+            }
+            consumedFloorCells.Add(previewCell);
         }
         else
         {
@@ -443,6 +467,14 @@ public sealed class BuildingPlacementController : MonoBehaviour
             placedPart.SetVariantSelection(selectedVariant, manualVariantSelection);
             placedObject.name = $"{selectedBuilding.BuildingName} [{previewCell.x},{previewCell.y}]";
 
+            if (!TryConsumeBuildingMaterials(materialItems, materialAmounts))
+            {
+                placedObject.SetActive(false);
+                Destroy(placedObject);
+                return false;
+            }
+            placedPart.RecordConsumedMaterials(materialItems, materialAmounts);
+
             // Keep the old piece active until the replacement was configured
             // successfully; the captured reference cannot point at the new part.
             if (replacedStructure != null && replacedStructure != placedPart)
@@ -467,6 +499,102 @@ public sealed class BuildingPlacementController : MonoBehaviour
         suppressPreviewAtCommittedCell = true;
         previewObject.SetActive(false);
         return true;
+    }
+
+    private bool TryGetBuildingMaterialCosts(BuildingData data, out List<ToolData> materialItems,
+        out List<int> materialAmounts, bool reportFailures = true)
+    {
+        materialItems = new List<ToolData>();
+        materialAmounts = new List<int>();
+        if (data == null)
+        {
+            if (reportFailures)
+                Debug.LogError("Building placement was rejected because its BuildingData is missing.", this);
+            return false;
+        }
+
+        Dictionary<string, int> itemIndexById = new Dictionary<string, int>();
+        BuildingMaterialRequirement[] requirements = data.CraftingRequirements;
+        for (int i = 0; i < requirements.Length; i++)
+        {
+            BuildingMaterialRequirement requirement = requirements[i];
+            int requiredAmount = requirement.RequiredAmount;
+            if (requiredAmount <= 0)
+                continue;
+
+            ToolData material = requirement.MaterialData;
+            if (material == null || string.IsNullOrWhiteSpace(material.ItemId) ||
+                material.Category != ToolCategory.Material)
+            {
+                if (reportFailures)
+                    Debug.LogError($"Cannot place '{data.BuildingName}': requirement {i + 1} needs a valid ToolData categorized as Material with a non-empty ItemId.", data);
+                return false;
+            }
+
+            if (itemIndexById.TryGetValue(material.ItemId, out int existingIndex))
+            {
+                long combinedAmount = (long)materialAmounts[existingIndex] + requiredAmount;
+                if (combinedAmount > int.MaxValue)
+                {
+                    if (reportFailures)
+                        Debug.LogError($"Cannot place '{data.BuildingName}': the combined requirement for '{material.ItemName}' is too large.", data);
+                    return false;
+                }
+                materialAmounts[existingIndex] = (int)combinedAmount;
+            }
+            else
+            {
+                itemIndexById.Add(material.ItemId, materialItems.Count);
+                materialItems.Add(material);
+                materialAmounts.Add(requiredAmount);
+            }
+        }
+
+        if (materialItems.Count == 0)
+            return true;
+
+        if (hotbar == null)
+            hotbar = Object.FindFirstObjectByType<ToolHotbarManager>();
+        if (hotbar == null)
+        {
+            if (reportFailures)
+                Debug.LogError($"Cannot place '{data.BuildingName}': the player's ToolHotbarManager is unavailable.", data);
+            return false;
+        }
+
+        for (int i = 0; i < materialItems.Count; i++)
+        {
+            int ownedAmount = hotbar.CountItems(materialItems[i]);
+            if (ownedAmount < materialAmounts[i])
+            {
+                if (reportFailures)
+                    Debug.LogWarning($"Cannot place '{data.BuildingName}': not enough {materialItems[i].ItemName} ({ownedAmount}/{materialAmounts[i]}).", data);
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private bool TryConsumeBuildingMaterials(List<ToolData> materialItems, List<int> materialAmounts)
+    {
+        if (materialItems == null || materialAmounts == null || materialItems.Count == 0)
+            return true;
+
+        if (hotbar == null)
+            hotbar = Object.FindFirstObjectByType<ToolHotbarManager>();
+        if (hotbar != null && hotbar.TryConsumeItems(materialItems, materialAmounts))
+            return true;
+
+        Debug.LogWarning("Building placement was cancelled because the required materials could not be consumed from the inventory.", this);
+        return false;
+    }
+
+    private void RestoreFloorTile(Vector3Int cell, TileBase previousTile, Sprite previousRuntimeFloorSprite)
+    {
+        if (previousTile == runtimeFloorTile && runtimeFloorTile != null)
+            runtimeFloorTile.sprite = previousRuntimeFloorSprite;
+        buildingFloorTilemap?.SetTile(cell, previousTile);
     }
 
     private void UpdateVariantFromScroll(Mouse mouse)
@@ -695,12 +823,13 @@ public sealed class BuildingPlacementController : MonoBehaviour
             Vector3 refundPosition = target.transform.position;
             if (!target.TryClaimDemolition())
                 return false;
+            target.TryClaimConsumedMaterialsForRefund(out BuildingMaterialRequirement[] consumedMaterials);
 
             target.gameObject.SetActive(false);
             Destroy(target.gameObject);
             if (BuildingPartRules.IsStructural(kind))
                 RefreshAutomaticWallVariants();
-            RefundBuildingMaterials(data, refundPosition);
+            RefundBuildingMaterials(data, consumedMaterials, refundPosition);
             return true;
         }
 
@@ -711,8 +840,11 @@ public sealed class BuildingPlacementController : MonoBehaviour
             Sprite floorSprite = buildingFloorTilemap.GetSprite(clickedCell);
             BuildingData floorData = FindFloorData(floorSprite);
             Vector3 refundPosition = buildingFloorTilemap.GetCellCenterWorld(clickedCell);
+            bool materialsWereConsumed = consumedFloorCells.Remove(clickedCell);
             buildingFloorTilemap.SetTile(clickedCell, null);
-            RefundBuildingMaterials(floorData, refundPosition);
+            if (materialsWereConsumed)
+                RefundBuildingMaterials(floorData,
+                    floorData != null ? floorData.CraftingRequirements : null, refundPosition);
             return true;
         }
 
@@ -794,72 +926,43 @@ public sealed class BuildingPlacementController : MonoBehaviour
         return null;
     }
 
-    private void RefundBuildingMaterials(BuildingData data, Vector3 worldPosition)
+    private void RefundBuildingMaterials(BuildingData data, BuildingMaterialRequirement[] consumedRequirements,
+        Vector3 worldPosition)
     {
-        if (data == null || demolitionRefundPercentage <= 0f)
+        if (data == null || consumedRequirements == null || demolitionRefundPercentage <= 0f)
             return;
 
-        BuildingMaterialRequirement[] requirements = data.CraftingRequirements;
-        for (int i = 0; i < requirements.Length; i++)
+        ItemDropController dropController = Object.FindFirstObjectByType<ItemDropController>();
+        int dropIndex = 0;
+        for (int i = 0; i < consumedRequirements.Length; i++)
         {
-            BuildingMaterialRequirement requirement = requirements[i];
+            BuildingMaterialRequirement requirement = consumedRequirements[i];
             int amount = Mathf.FloorToInt(requirement.RequiredAmount * demolitionRefundPercentage / 100f);
             if (amount <= 0)
                 continue;
 
-            ToolData material = FindMaterialData(requirement.MaterialName);
+            ToolData material = requirement.MaterialData;
             if (material == null)
             {
-                Debug.LogWarning($"Demolition could not refund {amount} {requirement.MaterialName}: no matching Material ToolData asset is registered.", data);
+                Debug.LogWarning($"Demolition could not refund {amount} {requirement.DisplayName}: its consumed ToolData reference is missing.", data);
                 continue;
             }
 
-            ItemDropController dropController = Object.FindFirstObjectByType<ItemDropController>();
+            if (material.Category != ToolCategory.Material)
+            {
+                Debug.LogWarning($"Demolition could not refund {amount} {material.ItemName}: the assigned ToolData is not categorized as Material.", data);
+                continue;
+            }
+
             for (int itemIndex = 0; itemIndex < amount; itemIndex++)
             {
-                if (hotbar != null && hotbar.TryAddItem(material))
-                    continue;
-
-                Vector2 offset = new Vector2((itemIndex % 3) * 0.12f, (itemIndex / 3) * 0.12f);
                 if (dropController == null ||
-                    !dropController.TryCreateRewardAt(material, (Vector2)worldPosition + offset, out _))
+                    !dropController.TryCreateRewardNear(material, worldPosition, dropIndex++, out _))
                 {
-                    Debug.LogWarning($"Demolition could not place the {requirement.MaterialName} refund in the Hotbar or as a WorldItem. No refund was silently discarded.", data);
+                    Debug.LogWarning($"Demolition could not create the {material.ItemName} WorldItem refund at a safe location near the building.", data);
                 }
             }
         }
-    }
-
-    private ToolData FindMaterialData(string materialName)
-    {
-        if (string.IsNullOrWhiteSpace(materialName))
-            return null;
-
-        if (hotbar == null)
-            hotbar = Object.FindFirstObjectByType<ToolHotbarManager>();
-
-        IReadOnlyList<ToolData> registered = hotbar != null ? hotbar.RegisteredItems : null;
-        if (registered != null)
-        {
-            for (int i = 0; i < registered.Count; i++)
-            {
-                ToolData item = registered[i];
-                if (item != null && item.Category == ToolCategory.Material &&
-                    string.Equals(item.ItemName, materialName, System.StringComparison.OrdinalIgnoreCase))
-                    return item;
-            }
-        }
-
-        ToolData[] allItems = Resources.FindObjectsOfTypeAll<ToolData>();
-        for (int i = 0; i < allItems.Length; i++)
-        {
-            ToolData item = allItems[i];
-            if (item != null && item.Category == ToolCategory.Material &&
-                string.Equals(item.ItemName, materialName, System.StringComparison.OrdinalIgnoreCase))
-                return item;
-        }
-
-        return null;
     }
 
     private bool HasPartAt(Vector3Int cell, BuildingPartKind kind)

@@ -157,6 +157,52 @@ public sealed class ItemDropController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Returns a building material near the source building, searching for a
+    /// walkable, unobstructed position before using the shared WorldItem flow.
+    /// </summary>
+    public bool TryCreateRewardNear(ToolData item, Vector2 worldPosition, int dropIndex,
+        out WorldItem worldItem)
+    {
+        worldItem = null;
+        if (SceneManager.GetActiveScene().name != "Famer" || item == null ||
+            waterTilemap == null || (item.WorldDropPrefab == null && defaultWorldItemPrefab == null))
+            return false;
+
+        float firstRadius = Mathf.Max(0.6f, obstacleCheckRadius * 2f + 0.2f);
+        int ringCount = Mathf.Max(1, safeLocationSearchSteps);
+        int directionOffset = ((dropIndex % 8) + 8) % 8;
+        for (int ring = 0; ring < ringCount; ring++)
+        {
+            float radius = firstRadius + ring * 0.25f;
+            for (int direction = 0; direction < 8; direction++)
+            {
+                float angle = (direction + directionOffset) * 45f * Mathf.Deg2Rad;
+                Vector2 candidate = worldPosition + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+                if (!IsSafeLandingPosition(candidate))
+                    continue;
+
+                if (!TryCreateRewardAt(item, candidate, out worldItem))
+                    return false;
+
+                Player collector = player != null ? player : Player.Instance;
+                if (collector != null)
+                {
+                    ItemPickupController pickupController = collector.GetComponent<ItemPickupController>();
+                    float pickupRadius = pickupController != null
+                        ? pickupController.PickupDetectionRadius
+                        : 1f;
+                    worldItem.RequireCollectorToLeaveBeforePickup(collector.transform, pickupRadius);
+                }
+
+                return true;
+            }
+        }
+
+        worldItem = null;
+        return false;
+    }
+
     private bool TryFindSafeLandingPosition(Vector2 facing, out Vector2 safePosition)
     {
         safePosition = default;

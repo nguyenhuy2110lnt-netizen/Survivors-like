@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [DisallowMultipleComponent]
@@ -14,6 +15,8 @@ public sealed class BuildingPiece : MonoBehaviour
     private int variantIndex;
     private bool manualVariant;
     private bool demolitionClaimed;
+    private bool consumedMaterialsClaimedForRefund;
+    private BuildingMaterialRequirement[] consumedMaterials = System.Array.Empty<BuildingMaterialRequirement>();
 
     public BuildingData SourceData => sourceData;
     public BuildingPartKind PartKind => partKind;
@@ -21,6 +24,36 @@ public sealed class BuildingPiece : MonoBehaviour
     public SpriteRenderer Visual => visual;
     public int VariantIndex => variantIndex;
     public bool HasManualVariant => manualVariant;
+
+    public void RecordConsumedMaterials(IReadOnlyList<ToolData> materials, IReadOnlyList<int> amounts)
+    {
+        if (materials == null || amounts == null || materials.Count != amounts.Count)
+        {
+            Debug.LogError("BuildingPiece could not record consumed materials because the item and amount lists do not match.", this);
+            return;
+        }
+
+        List<BuildingMaterialRequirement> records = new List<BuildingMaterialRequirement>(materials.Count);
+        for (int i = 0; i < materials.Count; i++)
+        {
+            if (materials[i] != null && amounts[i] > 0)
+                records.Add(new BuildingMaterialRequirement(materials[i], amounts[i]));
+        }
+
+        consumedMaterials = records.ToArray();
+        consumedMaterialsClaimedForRefund = false;
+    }
+
+    public bool TryClaimConsumedMaterialsForRefund(out BuildingMaterialRequirement[] materials)
+    {
+        materials = System.Array.Empty<BuildingMaterialRequirement>();
+        if (consumedMaterialsClaimedForRefund || consumedMaterials == null || consumedMaterials.Length == 0)
+            return false;
+
+        consumedMaterialsClaimedForRefund = true;
+        materials = consumedMaterials;
+        return true;
+    }
 
     public bool TryClaimDemolition()
     {

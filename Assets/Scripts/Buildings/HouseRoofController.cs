@@ -13,6 +13,8 @@ public sealed class HouseRoofController : MonoBehaviour
     [SerializeField, Min(0f)] private float fadeDuration = 0.2f;
 
     private readonly HashSet<Collider2D> playerColliders = new HashSet<Collider2D>();
+    private readonly Dictionary<SpriteRenderer, Color> additionalOriginalColors =
+        new Dictionary<SpriteRenderer, Color>();
     private Color[] originalColors;
     private Coroutine fadeRoutine;
     private bool hasCell;
@@ -33,6 +35,7 @@ public sealed class HouseRoofController : MonoBehaviour
         roofRenderers = roofRenderer != null ? new[] { roofRenderer } : new SpriteRenderer[0];
         interiorTrigger = trigger;
         originalColors = null;
+        additionalOriginalColors.Clear();
         CacheRenderers();
         if (interiorTrigger != null)
             interiorTrigger.isTrigger = true;
@@ -109,8 +112,56 @@ public sealed class HouseRoofController : MonoBehaviour
             }
         }
 
+        Dictionary<HouseRoofController, List<SpriteRenderer>> additionalRenderers =
+            new Dictionary<HouseRoofController, List<SpriteRenderer>>();
         for (int i = 0; i < group.Count; i++)
-            group[i].TransitionTo(groupHasPlayer ? group[i].insideRoofAlpha : group[i].outsideRoofAlpha);
+            additionalRenderers[group[i]] = new List<SpriteRenderer>();
+
+        BuildingPiece[] pieces = Object.FindObjectsByType<BuildingPiece>(FindObjectsSortMode.None);
+        for (int i = 0; i < pieces.Length; i++)
+        {
+            BuildingPiece piece = pieces[i];
+            if (piece == null || !piece.gameObject.activeInHierarchy || piece.SourceData == null ||
+                !piece.SourceData.FadeWithConnectedRoof || piece.Visual == null)
+                continue;
+
+            HouseRoofController owner = FindNearestRoofOwner(piece.Cell, group);
+            if (owner != null)
+                additionalRenderers[owner].Add(piece.Visual);
+        }
+
+        for (int i = 0; i < group.Count; i++)
+        {
+            HouseRoofController roof = group[i];
+            float targetAlpha = groupHasPlayer ? roof.insideRoofAlpha : roof.outsideRoofAlpha;
+            roof.TransitionTo(targetAlpha, additionalRenderers[roof]);
+        }
+    }
+
+    private static HouseRoofController FindNearestRoofOwner(Vector3Int pieceCell,
+        List<HouseRoofController> group)
+    {
+        HouseRoofController nearest = null;
+        int nearestDistance = int.MaxValue;
+        for (int i = 0; i < group.Count; i++)
+        {
+            HouseRoofController roof = group[i];
+            if (roof == null || !roof.hasCell || roof.cell.z != pieceCell.z)
+                continue;
+
+            int distance = Mathf.Max(Mathf.Abs(roof.cell.x - pieceCell.x),
+                Mathf.Abs(roof.cell.y - pieceCell.y));
+            // Same-cell accessories and directly adjacent roof accessories belong
+            // to this connected roof group. More distant Building 26 pieces remain
+            // fully visible and cannot be affected by another house.
+            if (distance <= 1 && distance < nearestDistance)
+            {
+                nearest = roof;
+                nearestDistance = distance;
+            }
+        }
+
+        return nearest;
     }
 
     private List<HouseRoofController> GetConnectedRoofGroup()
@@ -148,7 +199,7 @@ public sealed class HouseRoofController : MonoBehaviour
         return group;
     }
 
-    private void TransitionTo(float targetAlpha)
+    private void TransitionTo(float targetAlpha, List<SpriteRenderer> additionalRenderers)
     {
         if (!isActiveAndEnabled)
             return;
@@ -158,53 +209,106 @@ public sealed class HouseRoofController : MonoBehaviour
 
         if (fadeRoutine != null)
             StopCoroutine(fadeRoutine);
+        SpriteRenderer[] transitionRenderers = GetTransitionRenderers(additionalRenderers,
+            out Color[] transitionOriginalColors);
         fadeRoutine = fadeDuration <= 0f
             ? null
-            : StartCoroutine(FadeTo(targetAlpha));
+            : StartCoroutine(FadeTo(targetAlpha, transitionRenderers, transitionOriginalColors));
         if (fadeRoutine == null)
-            ApplyAlpha(targetAlpha);
+            ApplyAlpha(transitionRenderers, transitionOriginalColors, targetAlpha);
     }
 
-    private IEnumerator FadeTo(float targetAlpha)
+    private IEnumerator FadeTo(float targetAlpha, SpriteRenderer[] renderers, Color[] baseColors)
     {
-        CacheRenderers();
-        float[] startingAlpha = new float[roofRenderers.Length];
-        for (int i = 0; i < roofRenderers.Length; i++)
-            startingAlpha[i] = roofRenderers[i] != null ? roofRenderers[i].color.a : 0f;
+        float[] startingAlpha = new float[renderers.Length];
+        for (int i = 0; i < renderers.Length; i++)
+            startingAlpha[i] = renderers[i] != null ? renderers[i].color.a : 0f;
 
         float elapsed = 0f;
         while (elapsed < fadeDuration)
         {
             elapsed += Time.deltaTime;
             float t = Mathf.Clamp01(elapsed / fadeDuration);
-            for (int i = 0; i < roofRenderers.Length; i++)
+            for (int i = 0; i < renderers.Length; i++)
             {
-                if (roofRenderers[i] == null)
+                if (renderers[i] == null)
                     continue;
 
-                Color color = originalColors[i];
+                Color color = baseColors[i];
                 color.a *= Mathf.Lerp(startingAlpha[i], targetAlpha, t);
-                roofRenderers[i].color = color;
+                renderers[i].color = color;
             }
             yield return null;
         }
 
-        ApplyAlpha(targetAlpha);
+        ApplyAlpha(renderers, baseColors, targetAlpha);
         fadeRoutine = null;
     }
 
     private void ApplyAlpha(float alpha)
     {
         CacheRenderers();
-        float target = Mathf.Clamp01(alpha);
-        for (int i = 0; i < roofRenderers.Length; i++)
+        ApplyAlpha(roofRenderers, originalColors, alpha);
+        foreach (KeyValuePair<SpriteRenderer, Color> entry in additionalOriginalColors)
         {
-            if (roofRenderers[i] == null)
+            if (entry.Key == null)
                 continue;
 
-            Color color = originalColors[i];
+            Color color = entry.Value;
+            color.a *= Mathf.Clamp01(alpha);
+            entry.Key.color = color;
+        }
+    }
+
+    private SpriteRenderer[] GetTransitionRenderers(List<SpriteRenderer> additionalRenderers,
+        out Color[] baseColors)
+    {
+        CacheRenderers();
+        List<SpriteRenderer> renderers = new List<SpriteRenderer>(roofRenderers.Length +
+            (additionalRenderers != null ? additionalRenderers.Count : 0));
+        for (int i = 0; i < roofRenderers.Length; i++)
+        {
+            if (roofRenderers[i] != null && !renderers.Contains(roofRenderers[i]))
+                renderers.Add(roofRenderers[i]);
+        }
+
+        if (additionalRenderers != null)
+        {
+            for (int i = 0; i < additionalRenderers.Count; i++)
+            {
+                SpriteRenderer renderer = additionalRenderers[i];
+                if (renderer == null || renderers.Contains(renderer))
+                    continue;
+
+                if (!additionalOriginalColors.ContainsKey(renderer))
+                    additionalOriginalColors.Add(renderer, renderer.color);
+                renderers.Add(renderer);
+            }
+        }
+
+        baseColors = new Color[renderers.Count];
+        for (int i = 0; i < renderers.Count; i++)
+        {
+            int roofIndex = System.Array.IndexOf(roofRenderers, renderers[i]);
+            baseColors[i] = roofIndex >= 0
+                ? originalColors[roofIndex]
+                : additionalOriginalColors[renderers[i]];
+        }
+
+        return renderers.ToArray();
+    }
+
+    private static void ApplyAlpha(SpriteRenderer[] renderers, Color[] baseColors, float alpha)
+    {
+        float target = Mathf.Clamp01(alpha);
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            if (renderers[i] == null)
+                continue;
+
+            Color color = baseColors[i];
             color.a *= target;
-            roofRenderers[i].color = color;
+            renderers[i].color = color;
         }
     }
 
