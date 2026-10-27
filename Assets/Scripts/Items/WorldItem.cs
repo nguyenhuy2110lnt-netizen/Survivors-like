@@ -24,6 +24,9 @@ public sealed class WorldItem : MonoBehaviour
     private bool isThrowing;
     private bool isCollecting;
     private bool initializedAtRuntime;
+    private bool waitingForCollectorToLeave;
+    private Transform collectorToLeaveBeforePickup;
+    private float collectorLeaveDistance;
     private Vector3 defaultVisualScale;
 #if UNITY_EDITOR
     private bool editorVisualRefreshQueued;
@@ -32,7 +35,8 @@ public sealed class WorldItem : MonoBehaviour
     public ToolData ItemData => itemData;
     public bool CanPickup => HasValidItemData && itemVisual != null && itemVisual.enabled &&
                              itemVisual.sprite != null && pickupCollider != null && pickupCollider.enabled &&
-                             !isThrowing && !isCollecting && Time.time >= pickupAllowedAt;
+                             !isThrowing && !isCollecting && !waitingForCollectorToLeave &&
+                             Time.time >= pickupAllowedAt;
 
     private void Awake()
     {
@@ -82,6 +86,17 @@ public sealed class WorldItem : MonoBehaviour
 
     private void Update()
     {
+        if (waitingForCollectorToLeave)
+        {
+            if (collectorToLeaveBeforePickup == null ||
+                ((Vector2)collectorToLeaveBeforePickup.position - (Vector2)transform.position).sqrMagnitude >
+                collectorLeaveDistance * collectorLeaveDistance)
+            {
+                waitingForCollectorToLeave = false;
+                collectorToLeaveBeforePickup = null;
+            }
+        }
+
         if (!HasValidItemData || itemVisual == null || isThrowing || isCollecting)
             return;
 
@@ -124,11 +139,27 @@ public sealed class WorldItem : MonoBehaviour
     public bool TryBeginPickup(ToolHotbarManager inventory, Transform collector, float duration,
         Action<WorldItem, bool> completed)
     {
-        if (!CanPickup || inventory == null || collector == null || itemVisual == null || !inventory.HasEmptySlot)
+        if (!CanPickup || inventory == null || collector == null || itemVisual == null ||
+            !inventory.CanAddItem(itemData))
             return false;
 
         StartCoroutine(PickupRoutine(inventory, collector, duration, completed));
         return true;
+    }
+
+    public void RequireCollectorToLeaveBeforePickup(Transform collector, float pickupRadius)
+    {
+        if (collector == null)
+            return;
+
+        float leaveDistance = Mathf.Max(0.1f, pickupRadius) + 0.15f;
+        if (((Vector2)collector.position - (Vector2)transform.position).sqrMagnitude >
+            leaveDistance * leaveDistance)
+            return;
+
+        collectorToLeaveBeforePickup = collector;
+        collectorLeaveDistance = leaveDistance;
+        waitingForCollectorToLeave = true;
     }
 
     public void Discard()

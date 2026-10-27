@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using TMPro;
 
 [DisallowMultipleComponent]
 public sealed class ToolSlotUI : MonoBehaviour,
@@ -16,6 +17,7 @@ public sealed class ToolSlotUI : MonoBehaviour,
     [SerializeField] private Image slotBackground;
     [SerializeField] private Image icon;
     [SerializeField] private Image dropHighlight;
+    [SerializeField] private TMP_Text stackCountText;
     [SerializeField, Tooltip("Border color while this slot is not selected.")]
     private Color normalBorderColor = new Color(0f, 1f, 0f, 0.5921569f);
     [SerializeField, Tooltip("Border color while this slot is selected.")]
@@ -33,11 +35,13 @@ public sealed class ToolSlotUI : MonoBehaviour,
 
     public int Index => index;
     public ToolData Data { get; private set; }
+    public int Quantity { get; private set; }
     internal Image IconImage => icon;
 
     private void Awake()
     {
         CacheVisuals();
+        ValidateStackCountTextConfiguration();
         RefreshBackground();
         ApplyVisualState();
     }
@@ -46,7 +50,10 @@ public sealed class ToolSlotUI : MonoBehaviour,
     {
         CacheVisuals();
         if (!Application.isPlaying)
+        {
+            ValidateStackCountTextConfiguration();
             SetData(editModePreviewData);
+        }
         ApplyVisualState();
     }
 
@@ -60,11 +67,15 @@ public sealed class ToolSlotUI : MonoBehaviour,
         SetDropTarget(false);
     }
 
-    internal void SetData(ToolData data)
+    internal void SetData(ToolData data, int quantity = 1)
     {
         Data = data;
+        Quantity = data == null
+            ? 0
+            : Mathf.Clamp(quantity, 1, data.IsStackable ? data.MaximumStackSize : 1);
         RefreshBackground();
         RefreshIcon();
+        RefreshStackCount();
     }
 
     internal void RefreshIcon()
@@ -146,10 +157,42 @@ public sealed class ToolSlotUI : MonoBehaviour,
         if (dropHighlight == null)
             dropHighlight = FindImage("DropHighlight");
 
+        if (stackCountText == null)
+        {
+            Transform count = transform.Find("StackCount");
+            if (count != null)
+                stackCountText = count.GetComponent<TMP_Text>();
+        }
+
         if (icon != null)
             icon.raycastTarget = false;
         if (dropHighlight != null)
             dropHighlight.raycastTarget = false;
+    }
+
+    private void RefreshStackCount()
+    {
+        if (stackCountText == null)
+            CacheVisuals();
+        if (stackCountText == null)
+            return;
+
+        bool showCount = Data != null && Data.IsStackable && Quantity > 1;
+        stackCountText.text = showCount ? Quantity.ToString() : string.Empty;
+        stackCountText.raycastTarget = false;
+        stackCountText.gameObject.SetActive(showCount);
+    }
+
+    private void ValidateStackCountTextConfiguration()
+    {
+        if (stackCountText == null)
+        {
+            Debug.LogError($"ToolSlotUI on '{name}' requires a StackCount TextMeshProUGUI child assigned in the ToolSlot prefab.", this);
+            return;
+        }
+
+        if (stackCountText.font == null)
+            Debug.LogError($"StackCount on '{name}' must reference the TMP Font Asset configured in the ToolSlot prefab.", stackCountText);
     }
 
     private void ApplyVisualState()

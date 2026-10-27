@@ -17,8 +17,8 @@ MonoBehaviour:
   description: Unidentified sprite from the Basic_tools_and_materials sheet.
   icon: {fileID: 716657169334937913, guid: 1d41244844fa4424684777d9e2b1a324, type: 3}
   worldSprite: {fileID: 0}
-  category: 3
-  isStackable: 0
-  maximumStackSize: 1
+  category: 1
+  isStackable: 1
+  maximumStackSize: 99
   canBeDropped: 1
   worldDropPrefab: {fileID: 100000, guid: 7272bce76e1b45228943a8e7aa539254, type: 3}

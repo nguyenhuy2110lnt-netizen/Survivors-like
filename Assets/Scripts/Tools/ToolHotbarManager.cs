@@ -152,6 +152,115 @@ public sealed class ToolHotbarManager : MonoBehaviour
         return tool != null;
     }
 
+    public int CountItems(ToolData item)
+    {
+        if (item == null || string.IsNullOrWhiteSpace(item.ItemId) || slots == null)
+            return 0;
+
+        int count = 0;
+        for (int i = 0; i < slots.Length; i++)
+        {
+            ToolSlotUI slot = slots[i];
+            ToolData slotItem = slot != null ? slot.Data : null;
+            if (HasItemId(slotItem, item.ItemId))
+                count += slot.Quantity;
+        }
+
+        return count;
+    }
+
+    public bool CanAddItem(ToolData item, int pendingItemCount = 0)
+    {
+        if (item == null || slots == null || pendingItemCount < 0)
+            return false;
+
+        long availableCapacity = 0;
+        if (item.IsStackable)
+        {
+            for (int i = 0; i < slots.Length; i++)
+            {
+                ToolSlotUI slot = slots[i];
+                if (slot == null)
+                    continue;
+
+                if (slot.Data == null)
+                    availableCapacity += item.MaximumStackSize;
+                else if (HasItemId(slot.Data, item.ItemId))
+                    availableCapacity += item.MaximumStackSize - slot.Quantity;
+            }
+        }
+        else
+        {
+            for (int i = 0; i < slots.Length; i++)
+            {
+                if (slots[i] != null && slots[i].Data == null)
+                    availableCapacity++;
+            }
+        }
+
+        return availableCapacity > pendingItemCount;
+    }
+
+    /// <summary>
+    /// Removes several item types as one inventory transaction. It validates all
+    /// requested totals before changing any slot and raises inventory events once.
+    /// </summary>
+    public bool TryConsumeItems(IReadOnlyList<ToolData> itemTypes, IReadOnlyList<int> amounts)
+    {
+        if (itemTypes == null || amounts == null || itemTypes.Count != amounts.Count || slots == null)
+            return false;
+
+        Dictionary<string, int> remainingByItemId = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (int i = 0; i < itemTypes.Count; i++)
+        {
+            int amount = amounts[i];
+            if (amount < 0)
+                return false;
+            if (amount == 0)
+                continue;
+
+            ToolData item = itemTypes[i];
+            if (item == null || string.IsNullOrWhiteSpace(item.ItemId))
+                return false;
+
+            string itemId = item.ItemId;
+            remainingByItemId.TryGetValue(itemId, out int currentAmount);
+            long combinedAmount = (long)currentAmount + amount;
+            if (combinedAmount > int.MaxValue)
+                return false;
+            remainingByItemId[itemId] = (int)combinedAmount;
+        }
+
+        foreach (KeyValuePair<string, int> requirement in remainingByItemId)
+        {
+            if (CountItemsById(requirement.Key) < requirement.Value)
+                return false;
+        }
+
+        if (remainingByItemId.Count == 0)
+            return true;
+
+        ToolData selectedBeforeConsume = SelectedTool;
+        for (int i = 0; i < slots.Length; i++)
+        {
+            ToolSlotUI slot = slots[i];
+            ToolData slotItem = slot != null ? slot.Data : null;
+            if (slotItem == null || string.IsNullOrWhiteSpace(slotItem.ItemId) ||
+                !remainingByItemId.TryGetValue(slotItem.ItemId, out int remaining) || remaining <= 0)
+                continue;
+
+            int amountToRemove = Mathf.Min(remaining, slot.Quantity);
+            int remainingInSlot = slot.Quantity - amountToRemove;
+            slot.SetData(remainingInSlot > 0 ? slotItem : null, remainingInSlot);
+            remainingByItemId[slotItem.ItemId] = remaining - amountToRemove;
+        }
+
+        InventoryChanged?.Invoke();
+        if (SelectedTool != selectedBeforeConsume)
+            SelectionChanged?.Invoke(SelectedSlotIndex, SelectedTool);
+        return true;
+    }
+
     public bool TryDropAt(int index)
     {
         if (interactionLocked || slots == null || index < 0 || index >= slots.Length)
@@ -195,17 +304,59 @@ public sealed class ToolHotbarManager : MonoBehaviour
         if (removed == null || index < 0 || index >= slots.Length)
             return false;
 
-        slots[index].SetData(null);
+        ToolSlotUI slot = slots[index];
+        int remaining = slot.Quantity - 1;
+        slot.SetData(remaining > 0 ? removed : null, remaining);
         InventoryChanged?.Invoke();
         if (index == SelectedSlotIndex)
             SelectionChanged?.Invoke(SelectedSlotIndex, SelectedTool);
         return true;
     }
 
+    private int CountItemsById(string itemId)
+    {
+        if (slots == null || string.IsNullOrWhiteSpace(itemId))
+            return 0;
+
+        int count = 0;
+        for (int i = 0; i < slots.Length; i++)
+        {
+            ToolData slotItem = slots[i] != null ? slots[i].Data : null;
+            if (HasItemId(slotItem, itemId))
+                count += slots[i].Quantity;
+        }
+
+        return count;
+    }
+
+    private static bool HasItemId(ToolData item, string itemId)
+    {
+        return item != null && !string.IsNullOrWhiteSpace(item.ItemId) &&
+               string.Equals(item.ItemId, itemId, StringComparison.Ordinal);
+    }
+
     public bool TryAddItem(ToolData item)
     {
         if (item == null || slots == null)
             return false;
+
+        if (item.IsStackable)
+        {
+            for (int i = 0; i < slots.Length; i++)
+            {
+                ToolSlotUI slot = slots[i];
+                if (slot == null || !HasItemId(slot.Data, item.ItemId) ||
+                    slot.Quantity >= item.MaximumStackSize)
+                    continue;
+
+                ToolData selectedBeforeAdd = SelectedTool;
+                slot.SetData(slot.Data, slot.Quantity + 1);
+                InventoryChanged?.Invoke();
+                if (SelectedTool != selectedBeforeAdd)
+                    SelectionChanged?.Invoke(SelectedSlotIndex, SelectedTool);
+                return true;
+            }
+        }
 
         for (int i = 0; i < slots.Length; i++)
         {
@@ -292,9 +443,11 @@ public sealed class ToolHotbarManager : MonoBehaviour
 
         ToolData selectedBeforeDrop = SelectedTool;
         ToolData sourceData = dragSource.Data;
+        int sourceQuantity = dragSource.Quantity;
         ToolData destinationData = destination.Data;
-        dragSource.SetData(destinationData);
-        destination.SetData(sourceData);
+        int destinationQuantity = destination.Quantity;
+        dragSource.SetData(destinationData, destinationQuantity);
+        destination.SetData(sourceData, sourceQuantity);
 
         if (SelectedTool != selectedBeforeDrop)
             SelectionChanged?.Invoke(SelectedSlotIndex, SelectedTool);
