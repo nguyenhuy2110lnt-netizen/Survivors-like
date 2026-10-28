@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 public class PlayerInputHandler : MonoBehaviour
 {
     private Player player;
+    private PlayerHealth playerHealth;
     private int pendingInteractRequests;
 
     public Vector2 RawMovementInput { get; private set; }
@@ -16,6 +17,7 @@ public class PlayerInputHandler : MonoBehaviour
     private void Awake()
     {
         player = GetComponent<Player>();
+        playerHealth = GetComponent<PlayerHealth>();
     }
 
     public void SetMovementSuppressed(bool suppressed)
@@ -59,6 +61,15 @@ public class PlayerInputHandler : MonoBehaviour
     {
         if (player == null)
             player = GetComponent<Player>();
+
+        if (playerHealth == null)
+            playerHealth = GetComponent<PlayerHealth>();
+
+        if (playerHealth != null && playerHealth.IsDead)
+        {
+            pendingInteractRequests = 0;
+            return;
+        }
 
         int requests = pendingInteractRequests;
         pendingInteractRequests = 0;

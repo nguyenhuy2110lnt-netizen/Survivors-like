@@ -1,4 +1,6 @@
+using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class PlayerHealth : MonoBehaviour
 {
@@ -6,6 +8,7 @@ public class PlayerHealth : MonoBehaviour
 
     public float currentHealth { get; private set; }
     public bool IsDead { get; private set; }
+    public event Action Died;
 
     private float maxHealth;
 
@@ -41,6 +44,9 @@ public class PlayerHealth : MonoBehaviour
 
     public void TakeDamage(float damage)
     {
+        if (IsDead)
+            return;
+
         currentHealth -= damage;
 
         Debug.Log("Player Health: " + currentHealth);
@@ -51,8 +57,45 @@ public class PlayerHealth : MonoBehaviour
             IsDead = true;
 
             Debug.Log("Player Dead");
-
-            gameObject.SetActive(false);
+            StopPlayerGameplay();
+            Died?.Invoke();
         }
+    }
+
+    public void RestoreAfterReturningToFarm()
+    {
+        if (maxHealth <= 0f)
+        {
+            Debug.LogError("PlayerHealth cannot restore the Player before max health is initialized.", this);
+            return;
+        }
+
+        currentHealth = maxHealth;
+        IsDead = false;
+
+        Player player = GetComponent<Player>();
+        if (player != null)
+        {
+            player.SetVelocity(Vector2.zero);
+            player.InputHandler?.SetMovementSuppressed(false);
+        }
+
+        PlayerInput playerInput = GetComponent<PlayerInput>();
+        if (playerInput != null)
+            playerInput.ActivateInput();
+    }
+
+    private void StopPlayerGameplay()
+    {
+        Player player = GetComponent<Player>();
+        if (player != null)
+        {
+            player.SetVelocity(Vector2.zero);
+            player.InputHandler?.SetMovementSuppressed(true);
+        }
+
+        PlayerInput playerInput = GetComponent<PlayerInput>();
+        if (playerInput != null)
+            playerInput.DeactivateInput();
     }
 }

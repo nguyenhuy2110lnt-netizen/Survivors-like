@@ -11,6 +11,7 @@ public class Player : MonoBehaviour
     public Animator Anim { get; private set; }
     public PlayerInputHandler InputHandler { get; private set; }
     public HoeController HoeController { get; private set; }
+    public PlayerHealth Health { get; private set; }
     public Rigidbody2D RB { get; private set; }
     public Vector2 CurrentVelocity { get; private set; }
     public PlayerData Data { get; private set; }
@@ -34,16 +35,19 @@ public class Player : MonoBehaviour
     {
         if (Instance != null && Instance != this)
         {
+            // Reuse the scene's configured spawn transform when returning to Farm,
+            // then remove its duplicate Player object.
+            Instance.transform.SetPositionAndRotation(transform.position, transform.rotation);
             Destroy(gameObject);
+            return;
         }
-        else
-        {
-            Instance = this;
-        }
+
+        Instance = this;
     
         Anim = GetComponent<Animator>();
         InputHandler = GetComponent<PlayerInputHandler>();
         HoeController = GetComponent<HoeController>();
+        Health = GetComponent<PlayerHealth>();
         RB = GetComponent<Rigidbody2D>();
         Data = playerData;
 
@@ -60,12 +64,24 @@ public class Player : MonoBehaviour
 
     private void Update()
     {
+        if (Health != null && Health.IsDead)
+        {
+            SetVelocity(Vector2.zero);
+            return;
+        }
+
         CurrentVelocity = RB.linearVelocity; 
         StateMachine.CurrentState.LogicUpdate();
     }
 
     private void FixedUpdate()
     {
+        if (Health != null && Health.IsDead)
+        {
+            SetVelocity(Vector2.zero);
+            return;
+        }
+
         StateMachine.CurrentState.PhysicsUpdate();
     }
 
