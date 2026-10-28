@@ -102,12 +102,27 @@ public class PlayerUpgradeStats : MonoBehaviour
         if (nextTimedBuffToken <= 0)
             nextTimedBuffToken = 1;
 
+        TemporaryBuffStat stat = item.TemporaryBuffStat;
+        float multiplier = 1f + item.TemporaryBuffPercent;
+        float expiresAt = Time.time + item.TemporaryBuffDuration;
+
+        // Reusing a buff refreshes its timer instead of stacking another copy.
+        for (int i = activeTimedBuffs.Count - 1; i >= 0; i--)
+        {
+            ActiveTimedBuff activeBuff = activeTimedBuffs[i];
+            if (activeBuff.Stat != stat)
+                continue;
+
+            multiplier = Mathf.Max(multiplier, activeBuff.Multiplier);
+            activeTimedBuffs.RemoveAt(i);
+        }
+
         activeTimedBuffs.Add(new ActiveTimedBuff
         {
             Token = token,
-            Stat = item.TemporaryBuffStat,
-            Multiplier = 1f + item.TemporaryBuffPercent,
-            ExpiresAt = Time.time + item.TemporaryBuffDuration
+            Stat = stat,
+            Multiplier = multiplier,
+            ExpiresAt = expiresAt
         });
 
         buffToken = token;

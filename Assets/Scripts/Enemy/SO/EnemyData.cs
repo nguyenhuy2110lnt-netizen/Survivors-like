@@ -19,13 +19,16 @@ public class EnemyData : ScriptableObject
     public GameObject destroyEffect;
 
     [Header("Material Drops")]
-    [Tooltip("One entry is chosen at random for each enemy death. Configure the current two material types here.")]
+    [Tooltip("Percentage chance that this enemy drops materials when it dies.")]
+    [Range(0f, 100f)] public float dropChance = 30f;
+    [Tooltip("After the drop chance succeeds, one valid entry is chosen at random. Configure the current material types here.")]
     public ToolData[] dropItemTypes = Array.Empty<ToolData>();
     [Min(1)] public int minimumDropCount = 1;
     [Min(1)] public int maximumDropCount = 1;
 
     private void OnValidate()
     {
+        dropChance = Mathf.Clamp(dropChance, 0f, 100f);
         minimumDropCount = Mathf.Max(1, minimumDropCount);
         maximumDropCount = Mathf.Max(minimumDropCount, maximumDropCount);
     }

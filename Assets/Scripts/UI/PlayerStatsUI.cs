@@ -65,6 +65,7 @@ public class PlayerStatsUI : MonoBehaviour
     private void OnDisable()
     {
         UnsubscribeFromUpgradeStats();
+        UnsubscribeFromHealth();
 
         if (toggleStatsAction != null)
             toggleStatsAction.action.Disable();
@@ -89,6 +90,10 @@ public class PlayerStatsUI : MonoBehaviour
 
         if (!TryResolvePlayerReferences())
             return;
+
+        // Speed is cheap to read and can change outside the normal attribute
+        // refresh interval when a timed movement buff starts or expires.
+        RefreshMoveSpeedValue();
 
         refreshTimer -= Time.unscaledDeltaTime;
         if (refreshTimer > 0f)
@@ -118,6 +123,8 @@ public class PlayerStatsUI : MonoBehaviour
         {
             refreshTimer = 0f;
             skillGridDirty = true;
+            if (TryResolvePlayerReferences())
+                RefreshAttributeValues();
         }
         else if (skillTooltip != null)
         {
@@ -163,6 +170,7 @@ public class PlayerStatsUI : MonoBehaviour
         if (player != currentPlayer)
         {
             UnsubscribeFromUpgradeStats();
+            UnsubscribeFromHealth();
 
             player = currentPlayer;
             playerHealth = player.GetComponent<PlayerHealth>();
@@ -186,6 +194,7 @@ public class PlayerStatsUI : MonoBehaviour
             playerUpgradeStats = player.GetComponent<PlayerUpgradeStats>();
 
         SubscribeToUpgradeStats();
+        SubscribeToHealth();
 
         return playerHealth != null &&
                playerExperience != null &&
@@ -195,9 +204,10 @@ public class PlayerStatsUI : MonoBehaviour
     private void RefreshAttributeValues()
     {
         float maxHealth = playerHealth.GetMaxHealth();
-        float globalDamagePercent = playerUpgradeStats == null
-            ? 0f
-            : (playerUpgradeStats.GlobalDamageMultiplier - 1f) * 100f;
+        float effectiveGlobalDamageMultiplier = playerUpgradeStats == null
+            ? 1f
+            : playerUpgradeStats.GlobalDamageMultiplier * playerUpgradeStats.TemporaryAttackMultiplier;
+        float globalDamagePercent = (effectiveGlobalDamageMultiplier - 1f) * 100f;
 
         if (levelValueText != null)
             levelValueText.text = playerExperience.Level.ToString();
@@ -205,8 +215,7 @@ public class PlayerStatsUI : MonoBehaviour
         if (healthValueText != null)
             healthValueText.text = $"{playerHealth.currentHealth:0} / {maxHealth:0}";
 
-        if (moveSpeedValueText != null)
-            moveSpeedValueText.text = $"{player.MovementSpeed:0.0}";
+        RefreshMoveSpeedValue();
 
         if (globalDamageValueText != null)
             globalDamageValueText.text = $"+{globalDamagePercent:0.#}%";
@@ -228,6 +237,16 @@ public class PlayerStatsUI : MonoBehaviour
                 $"MOVE SPEED: {player.MovementSpeed:0.0}\n" +
                 $"GLOBAL DAMAGE: +{globalDamagePercent:0.#}%";
         }
+    }
+
+    private void RefreshMoveSpeedValue()
+    {
+        if (moveSpeedValueText == null || player == null)
+            return;
+
+        string currentSpeedText = $"{player.MovementSpeed:0.0}";
+        if (moveSpeedValueText.text != currentSpeedText)
+            moveSpeedValueText.text = currentSpeedText;
     }
 
     private void RefreshSkillGrid()
@@ -466,9 +485,36 @@ public class PlayerStatsUI : MonoBehaviour
         playerUpgradeStats.StatsChanged -= OnStatsChanged;
     }
 
+    private void SubscribeToHealth()
+    {
+        if (playerHealth == null)
+            return;
+
+        playerHealth.HealthChanged -= OnHealthChanged;
+        playerHealth.HealthChanged += OnHealthChanged;
+    }
+
+    private void UnsubscribeFromHealth()
+    {
+        if (playerHealth == null)
+            return;
+
+        playerHealth.HealthChanged -= OnHealthChanged;
+    }
+
+    private void OnHealthChanged()
+    {
+        if (statsPanel != null && statsPanel.activeSelf)
+        {
+            refreshTimer = 0f;
+            RefreshAttributeValues();
+        }
+    }
+
     private void OnStatsChanged()
     {
         skillGridDirty = true;
+        TryResolvePlayerReferences();
 
         if (statsPanel != null && statsPanel.activeSelf)
         {

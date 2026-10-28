@@ -3,6 +3,8 @@ using UnityEngine.SceneManagement;
 
 public class EnemyHealth : MonoBehaviour
 {
+    private const float MaterialDropLifetimeSeconds = 60f;
+
     [SerializeField] private EnemyData enemyData;
 
     [Header("Damage Text")]
@@ -120,6 +122,11 @@ public class EnemyHealth : MonoBehaviour
         if (validCount == 0)
             return;
 
+        float dropChance = Mathf.Clamp(enemyData.dropChance, 0f, 100f);
+        if (dropChance <= 0f ||
+            (dropChance < 100f && Random.Range(0f, 100f) >= dropChance))
+            return;
+
         int selectedIndex = Random.Range(0, validCount);
         ToolData selectedItem = null;
         for (int i = 0; i < enemyData.dropItemTypes.Length; i++)
@@ -150,7 +157,8 @@ public class EnemyHealth : MonoBehaviour
         Vector2 origin = transform.position;
         Vector2 landingPosition = FindDropPosition(origin, index, totalCount);
         GameObject drop = Instantiate(item.WorldDropPrefab, landingPosition, Quaternion.identity);
-        if (drop == null || !drop.TryGetComponent(out WorldItem worldItem) || !worldItem.Initialize(item, 0.25f))
+        if (drop == null || !drop.TryGetComponent(out WorldItem worldItem) ||
+            !worldItem.Initialize(item, 0.25f, MaterialDropLifetimeSeconds))
         {
             if (drop != null)
                 Destroy(drop);

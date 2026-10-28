@@ -11,10 +11,7 @@ public class HealthBarUI : MonoBehaviour
 
     private void Start()
     {
-        if (Player.Instance != null)
-        {
-            playerHealth = Player.Instance.GetComponent<PlayerHealth>();
-        }
+        BindPlayerHealth();
 
         if (playerHealth == null)
         {
@@ -22,8 +19,53 @@ public class HealthBarUI : MonoBehaviour
             return;
         }
 
-        healthSlider.maxValue = playerHealth.GetMaxHealth();
-        healthSlider.value = playerHealth.currentHealth;
+        RefreshHealthUI();
+    }
+
+    private void OnEnable()
+    {
+        BindPlayerHealth();
+    }
+
+    private void OnDisable()
+    {
+        if (playerHealth != null)
+            playerHealth.HealthChanged -= RefreshHealthUI;
+    }
+
+    private void BindPlayerHealth()
+    {
+        PlayerHealth currentPlayerHealth = Player.Instance != null
+            ? Player.Instance.GetComponent<PlayerHealth>()
+            : null;
+        if (currentPlayerHealth == playerHealth)
+        {
+            if (playerHealth != null)
+            {
+                playerHealth.HealthChanged -= RefreshHealthUI;
+                playerHealth.HealthChanged += RefreshHealthUI;
+            }
+            return;
+        }
+
+        if (playerHealth != null)
+            playerHealth.HealthChanged -= RefreshHealthUI;
+
+        playerHealth = currentPlayerHealth;
+        if (playerHealth != null)
+            playerHealth.HealthChanged += RefreshHealthUI;
+    }
+
+    private void RefreshHealthUI()
+    {
+        if (playerHealth == null)
+            return;
+
+        if (healthSlider != null)
+        {
+            healthSlider.maxValue = playerHealth.GetMaxHealth();
+            healthSlider.value = playerHealth.currentHealth;
+        }
 
         UpdateHPText();
     }
@@ -31,16 +73,16 @@ public class HealthBarUI : MonoBehaviour
     private void Update()
     {
         if (playerHealth == null)
+            BindPlayerHealth();
+        if (playerHealth == null)
             return;
 
-        healthSlider.maxValue = playerHealth.GetMaxHealth();
-        healthSlider.value = playerHealth.currentHealth;
-
-        UpdateHPText();
+        RefreshHealthUI();
     }
 
     private void UpdateHPText()
     {
-        hpText.text = $"{Mathf.RoundToInt(playerHealth.currentHealth)} / {Mathf.RoundToInt(playerHealth.GetMaxHealth())}";
+        if (hpText != null)
+            hpText.text = $"{Mathf.RoundToInt(playerHealth.currentHealth)} / {Mathf.RoundToInt(playerHealth.GetMaxHealth())}";
     }
 }

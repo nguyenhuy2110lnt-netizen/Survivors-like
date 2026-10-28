@@ -14,8 +14,10 @@ public class PlayerHealth : MonoBehaviour
     public float currentHealth { get; private set; }
     public bool IsDead { get; private set; }
     public event Action Died;
+    public event Action HealthChanged;
 
     private float maxHealth;
+    public bool CanHeal => !IsDead && maxHealth > 0f && currentHealth < maxHealth;
 
     private void Start()
     {
@@ -29,6 +31,7 @@ public class PlayerHealth : MonoBehaviour
         maxHealth = playerData.maxHealth;
         currentHealth = maxHealth;
         IsDead = false;
+        HealthChanged?.Invoke();
         ToolHotbarManager.SetAllInteractionLocked(false);
     }
 
@@ -46,6 +49,22 @@ public class PlayerHealth : MonoBehaviour
 
         if (healByIncrease)
             currentHealth = Mathf.Min(maxHealth, currentHealth + amount);
+
+        HealthChanged?.Invoke();
+    }
+
+    public bool TryHeal(float amount)
+    {
+        if (!CanHeal || amount <= 0f)
+            return false;
+
+        float restoredAmount = Mathf.Min(amount, maxHealth - currentHealth);
+        if (restoredAmount <= 0f)
+            return false;
+
+        currentHealth += restoredAmount;
+        HealthChanged?.Invoke();
+        return true;
     }
 
     public void TakeDamage(float damage)
@@ -66,6 +85,8 @@ public class PlayerHealth : MonoBehaviour
             StopPlayerGameplay();
             Died?.Invoke();
         }
+
+        HealthChanged?.Invoke();
     }
 
     public void RestoreAfterReturningToFarm()
@@ -78,6 +99,7 @@ public class PlayerHealth : MonoBehaviour
 
         currentHealth = maxHealth;
         IsDead = false;
+        HealthChanged?.Invoke();
 
         Player player = GetComponent<Player>();
         if (player != null)

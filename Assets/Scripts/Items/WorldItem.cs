@@ -21,6 +21,7 @@ public sealed class WorldItem : MonoBehaviour
     [SerializeField, Min(0.1f)] private float bobCycleDuration = 1.2f;
 
     private float pickupAllowedAt;
+    private float lifetimeExpiresAt = float.PositiveInfinity;
     private bool isThrowing;
     private bool isCollecting;
     private bool initializedAtRuntime;
@@ -29,6 +30,7 @@ public sealed class WorldItem : MonoBehaviour
     private float collectorLeaveDistance;
     private Vector3 defaultVisualScale;
     private Coroutine activePickupRoutine;
+    private Coroutine lifetimeRoutine;
 #if UNITY_EDITOR
     private bool editorVisualRefreshQueued;
 #endif
@@ -37,6 +39,7 @@ public sealed class WorldItem : MonoBehaviour
     public bool CanPickup => HasValidItemData && itemVisual != null && itemVisual.enabled &&
                              itemVisual.sprite != null && pickupCollider != null && pickupCollider.enabled &&
                              !isThrowing && !isCollecting && !waitingForCollectorToLeave &&
+                             Time.time < lifetimeExpiresAt &&
                              Time.time >= pickupAllowedAt;
 
     private void Awake()
@@ -106,8 +109,9 @@ public sealed class WorldItem : MonoBehaviour
         itemVisual.transform.localPosition = new Vector3(0f, offset, 0f);
     }
 
-    public bool Initialize(ToolData data, float pickupDelay)
+    public bool Initialize(ToolData data, float pickupDelay, float lifetime = 0f)
     {
+        StopLifetimeCountdown();
         CacheReferences();
         if (!IsValidItemData(data) || itemVisual == null || pickupCollider == null)
         {
@@ -123,6 +127,11 @@ public sealed class WorldItem : MonoBehaviour
         itemVisual.transform.localPosition = Vector3.zero;
         itemVisual.transform.localScale = defaultVisualScale == Vector3.zero ? Vector3.one : defaultVisualScale;
         pickupAllowedAt = Time.time + Mathf.Max(0f, pickupDelay);
+        if (lifetime > 0f)
+        {
+            lifetimeExpiresAt = Time.time + lifetime;
+            lifetimeRoutine = StartCoroutine(ExpireAfterLifetime(lifetime));
+        }
 
         return true;
     }
@@ -185,6 +194,7 @@ public sealed class WorldItem : MonoBehaviour
 
     public void Discard()
     {
+        StopLifetimeCountdown();
         if (gameObject != null)
             Destroy(gameObject);
     }
@@ -254,6 +264,8 @@ public sealed class WorldItem : MonoBehaviour
 
         bool added = collector != null && inventory != null && inventory.TryAddItem(itemData);
         activePickupRoutine = null;
+        if (added)
+            StopLifetimeCountdown();
         completed?.Invoke(this, added);
 
         if (added)
@@ -270,6 +282,31 @@ public sealed class WorldItem : MonoBehaviour
         if (pickupCollider != null)
             pickupCollider.enabled = true;
         isCollecting = false;
+    }
+
+    private IEnumerator ExpireAfterLifetime(float lifetime)
+    {
+        yield return new WaitForSeconds(lifetime);
+
+        // A pickup that started before the deadline gets to finish atomically.
+        // Failed pickups return the item to the ground, then it expires here.
+        while (isCollecting)
+            yield return null;
+
+        lifetimeRoutine = null;
+        if (gameObject != null)
+            Destroy(gameObject);
+    }
+
+    private void StopLifetimeCountdown()
+    {
+        if (lifetimeRoutine != null)
+        {
+            StopCoroutine(lifetimeRoutine);
+            lifetimeRoutine = null;
+        }
+
+        lifetimeExpiresAt = float.PositiveInfinity;
     }
 
     private void CacheReferences()

@@ -671,7 +671,7 @@ public sealed class ToolHotbarManager : MonoBehaviour
             return false;
 
         ToolData item = SelectedTool;
-        if (hotbarRole != HotbarRole.Gameplay || item == null || !item.HasTemporaryStatBuff ||
+        if (hotbarRole != HotbarRole.Gameplay || item == null || !item.HasConsumableEffect ||
             Time.timeScale <= 0f || interactionLocked)
             return false;
 
@@ -679,13 +679,27 @@ public sealed class ToolHotbarManager : MonoBehaviour
         if (player == null || player.Health == null || player.Health.IsDead)
             return false;
 
+        PlayerHealth health = player.Health;
         PlayerUpgradeStats stats = player.GetComponent<PlayerUpgradeStats>();
-        if (stats == null || !stats.TryApplyTemporaryBuff(item, out int buffToken))
+        bool canApplyBuff = item.HasTemporaryStatBuff && stats != null;
+        bool canHeal = item.HealthRestoreAmount > 0f && health.CanHeal;
+        if (!canApplyBuff && !canHeal)
             return false;
 
-        if (!TryRemoveAt(SelectedSlotIndex, out ToolData removed) || removed != item)
+        int slotIndex = SelectedSlotIndex;
+        int quantityBeforeUse = slots[slotIndex].Quantity;
+        if (!TryRemoveAt(slotIndex, out ToolData removed) || removed != item)
+            return false;
+
+        bool buffApplied = canApplyBuff && stats.TryApplyTemporaryBuff(item, out _);
+        bool healed = canHeal && health.TryHeal(item.HealthRestoreAmount);
+        if (!buffApplied && !healed)
         {
-            stats.RemoveTemporaryBuff(buffToken);
+            ToolData selectedAfterRemoval = SelectedTool;
+            slots[slotIndex].SetData(item, quantityBeforeUse);
+            InventoryChanged?.Invoke();
+            if (SelectedTool != selectedAfterRemoval)
+                SelectionChanged?.Invoke(SelectedSlotIndex, SelectedTool);
             return false;
         }
 

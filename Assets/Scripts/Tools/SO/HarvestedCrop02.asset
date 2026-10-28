@@ -22,6 +22,7 @@ MonoBehaviour:
   maximumStackSize: 99
   canBeDropped: 1
   worldDropPrefab: {fileID: 100000, guid: 7272bce76e1b45228943a8e7aa539254, type: 3}
+  healthRestoreAmount: 25
   temporaryBuffStat: 1
   temporaryBuffPercent: 0.2
   temporaryBuffDuration: 10

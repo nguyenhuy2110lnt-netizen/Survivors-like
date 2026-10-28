@@ -30,6 +30,9 @@ public sealed class ToolData : ScriptableObject
     [SerializeField] private bool canBeDropped = true;
     [SerializeField] private GameObject worldDropPrefab;
 
+    [Header("Consumable Effects")]
+    [SerializeField, Min(0f)] private float healthRestoreAmount;
+
     [Header("Temporary Gameplay Buff")]
     [SerializeField] private TemporaryBuffStat temporaryBuffStat;
     [SerializeField, Min(0f)] private float temporaryBuffPercent;
@@ -46,10 +49,13 @@ public sealed class ToolData : ScriptableObject
     public int MaximumStackSize => Mathf.Max(1, maximumStackSize);
     public bool CanBeDropped => canBeDropped;
     public GameObject WorldDropPrefab => worldDropPrefab;
+    public float HealthRestoreAmount => Mathf.Max(0f, healthRestoreAmount);
     public TemporaryBuffStat TemporaryBuffStat => temporaryBuffStat;
     public float TemporaryBuffPercent => Mathf.Max(0f, temporaryBuffPercent);
     public float TemporaryBuffDuration => Mathf.Max(0.1f, temporaryBuffDuration);
     public bool HasTemporaryStatBuff => category == ToolCategory.Consumable &&
         temporaryBuffStat != TemporaryBuffStat.None && temporaryBuffPercent > 0f &&
         temporaryBuffDuration >= 0.1f;
+    public bool HasConsumableEffect => category == ToolCategory.Consumable &&
+        (HealthRestoreAmount > 0f || HasTemporaryStatBuff);
 }
