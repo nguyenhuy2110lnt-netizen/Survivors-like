@@ -38,8 +38,7 @@ public sealed class ItemDropController : MonoBehaviour
 
     private void Awake()
     {
-        if (player != null)
-            playerCollider = player.GetComponent<Collider2D>();
+        ResolvePlayerReference();
 
         blockingFilter.useLayerMask = true;
         blockingFilter.layerMask = blockingLayers;
@@ -48,8 +47,20 @@ public sealed class ItemDropController : MonoBehaviour
         pathFilter.useTriggers = false;
     }
 
+    private void OnEnable()
+    {
+        SceneManager.sceneLoaded += HandleSceneLoaded;
+        ResolvePlayerReference();
+    }
+
+    private void OnDisable()
+    {
+        SceneManager.sceneLoaded -= HandleSceneLoaded;
+    }
+
     public bool TryCreateDrop(ToolData item, out WorldItem worldItem)
     {
+        ResolvePlayerReference();
         worldItem = null;
         if (SceneManager.GetActiveScene().name != "Famer" || item == null || player == null ||
             waterTilemap == null || !item.CanBeDropped)
@@ -164,6 +175,7 @@ public sealed class ItemDropController : MonoBehaviour
     public bool TryCreateRewardNear(ToolData item, Vector2 worldPosition, int dropIndex,
         out WorldItem worldItem)
     {
+        ResolvePlayerReference();
         worldItem = null;
         if (SceneManager.GetActiveScene().name != "Famer" || item == null ||
             waterTilemap == null || (item.WorldDropPrefab == null && defaultWorldItemPrefab == null))
@@ -201,6 +213,24 @@ public sealed class ItemDropController : MonoBehaviour
 
         worldItem = null;
         return false;
+    }
+
+    private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (scene.name == "Famer")
+            ResolvePlayerReference();
+    }
+
+    private void ResolvePlayerReference()
+    {
+        Player currentPlayer = Player.Instance;
+        if (currentPlayer == null)
+            return;
+
+        player = currentPlayer;
+        Collider2D currentCollider = player.GetComponent<Collider2D>();
+        if (playerCollider != currentCollider)
+            playerCollider = currentCollider;
     }
 
     private bool TryFindSafeLandingPosition(Vector2 facing, out Vector2 safePosition)

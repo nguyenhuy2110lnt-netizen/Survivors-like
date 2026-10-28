@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public class BloodWeapon : MonoBehaviour
+public class BloodWeapon : MonoBehaviour, IPlayerDeathHandler
 {
     [SerializeField] private GameObject bloodProjectilePrefab;
     [SerializeField] private GameObject bloodAttackPrefab;
@@ -23,7 +23,9 @@ public class BloodWeapon : MonoBehaviour
     public float ProjectileSpeed => GetProjectileSpeed();
     public float TargetRange => GetTargetRange();
 
+    private readonly HashSet<GameObject> activeAttacks = new HashSet<GameObject>();
     private PlayerUpgradeStats upgradeStats;
+    private PlayerHealth playerHealth;
     private float spawnCounter;
 
     private void Awake()
@@ -62,11 +64,14 @@ public class BloodWeapon : MonoBehaviour
 
     private void Update()
     {
-        if (SceneManager.GetActiveScene().name != "GamePlay")
+        if (SceneManager.GetActiveScene().name != "GamePlay" || Time.timeScale <= 0f)
             return;
 
-        if (upgradeStats == null)
+        if (upgradeStats == null || playerHealth == null)
             ResolveUpgradeStats();
+
+        if (!IsOwnerAlive)
+            return;
 
         spawnCounter += Time.deltaTime;
 
@@ -83,15 +88,23 @@ public class BloodWeapon : MonoBehaviour
 
     private void SpawnBloodProjectile(EnemyHealth target)
     {
+        if (!IsOwnerAlive || target == null || !target.isActiveAndEnabled ||
+            target.CurrentHealth <= 0f)
+        {
+            return;
+        }
+
         GameObject projectileObject = Instantiate(
             bloodProjectilePrefab,
             transform.position,
             Quaternion.identity);
+        RegisterAttack(projectileObject);
 
         BloodProjectile projectile = projectileObject.GetComponent<BloodProjectile>();
         if (projectile == null)
         {
             Debug.LogError("Blood Projectile prefab is missing BloodProjectile.", projectileObject);
+            UnregisterAttack(projectileObject);
             Destroy(projectileObject);
             return;
         }
@@ -137,7 +150,42 @@ public class BloodWeapon : MonoBehaviour
     private void ResolveUpgradeStats()
     {
         if (Player.Instance != null)
+        {
             upgradeStats = Player.Instance.GetComponent<PlayerUpgradeStats>();
+            playerHealth = Player.Instance.GetComponent<PlayerHealth>();
+        }
+    }
+
+    internal bool IsOwnerAlive => playerHealth == null || !playerHealth.IsDead;
+
+    internal void RegisterAttack(GameObject attack)
+    {
+        if (attack != null)
+            activeAttacks.Add(attack);
+    }
+
+    internal void UnregisterAttack(GameObject attack)
+    {
+        if (attack != null)
+            activeAttacks.Remove(attack);
+    }
+
+    public void StopForPlayerDeath()
+    {
+        spawnCounter = 0f;
+        GameObject[] attacks = new GameObject[activeAttacks.Count];
+        activeAttacks.CopyTo(attacks);
+        activeAttacks.Clear();
+
+        for (int i = 0; i < attacks.Length; i++)
+        {
+            GameObject attack = attacks[i];
+            if (attack == null)
+                continue;
+
+            attack.SetActive(false);
+            Destroy(attack);
+        }
     }
 
     private float GetCooldown()

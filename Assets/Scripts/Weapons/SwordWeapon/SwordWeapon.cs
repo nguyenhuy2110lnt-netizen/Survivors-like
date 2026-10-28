@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 using UnityEditor;
 #endif
 
-public class SwordWeapon : MonoBehaviour
+public class SwordWeapon : MonoBehaviour, IPlayerDeathHandler
 {
     [Header("Sword Setup")]
     [SerializeField] private SwordWeaponData swordWeaponData;
@@ -86,6 +86,12 @@ public class SwordWeapon : MonoBehaviour
             return;
         }
 
+        if (Time.timeScale <= 0f)
+        {
+            StopCombo();
+            return;
+        }
+
         if (upgradeStats == null || playerHealth == null)
             ResolvePlayerReferences();
 
@@ -120,7 +126,8 @@ public class SwordWeapon : MonoBehaviour
 
     private IEnumerator RunCombo(EnemyHealth firstTarget)
     {
-        if (!IsPlayerAlive() || !IsTargetInRange(firstTarget) || slashGroup == null)
+        if (!IsPlayerAlive() || Time.timeScale <= 0f ||
+            !IsTargetInRange(firstTarget) || slashGroup == null)
         {
             yield return null;
             FinishAttack();
@@ -142,7 +149,7 @@ public class SwordWeapon : MonoBehaviour
 
         for (int stage = 0; stage < 4; stage++)
         {
-            if (!IsPlayerAlive())
+            if (!IsPlayerAlive() || Time.timeScale <= 0f)
                 break;
 
             bool isFinisher = stage == 3;
@@ -164,7 +171,7 @@ public class SwordWeapon : MonoBehaviour
 
             while (!slashGroup.IsSlashComplete)
             {
-                if (!IsPlayerAlive())
+                if (!IsPlayerAlive() || Time.timeScale <= 0f)
                 {
                     slashGroup.Cancel();
                     break;
@@ -173,7 +180,7 @@ public class SwordWeapon : MonoBehaviour
                 yield return null;
             }
 
-            if (!IsPlayerAlive())
+            if (!IsPlayerAlive() || Time.timeScale <= 0f)
                 break;
 
             // If an animation is interrupted, the group reports completion
@@ -184,7 +191,7 @@ public class SwordWeapon : MonoBehaviour
             {
                 float interval = GetSlashInterval();
                 float elapsed = 0f;
-                while (elapsed < interval && IsPlayerAlive())
+                while (elapsed < interval && IsPlayerAlive() && Time.timeScale > 0f)
                 {
                     elapsed += Time.deltaTime;
                     yield return null;
@@ -268,7 +275,7 @@ public class SwordWeapon : MonoBehaviour
         playerHealth = player.GetComponent<PlayerHealth>();
     }
 
-    private bool IsPlayerAlive()
+    internal bool IsPlayerAlive()
     {
         return playerHealth == null || !playerHealth.IsDead;
     }
@@ -371,6 +378,11 @@ public class SwordWeapon : MonoBehaviour
             slashGroup.Cancel();
             slashGroup.gameObject.SetActive(false);
         }
+    }
+
+    public void StopForPlayerDeath()
+    {
+        StopCombo();
     }
 
     private void OnDisable()

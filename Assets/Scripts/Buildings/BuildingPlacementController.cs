@@ -72,8 +72,7 @@ public sealed class BuildingPlacementController : MonoBehaviour
         }
 
         Instance = this;
-        if (player == null)
-            player = Object.FindFirstObjectByType<Player>();
+        ResolvePlayerReference();
         ResolveBuildingFloorTilemap();
         EnsureRuntimeFloorTile();
     }
@@ -86,6 +85,9 @@ public sealed class BuildingPlacementController : MonoBehaviour
                 CancelPlacement();
             return;
         }
+
+        if (player == null || player != Player.Instance)
+            ResolvePlayerReference();
 
         Mouse mouse = Mouse.current;
         if (mouse != null && mouse.middleButton.wasPressedThisFrame && !isPlacing && !PointerIsOverUI() &&
@@ -207,6 +209,18 @@ public sealed class BuildingPlacementController : MonoBehaviour
             Instance = null;
     }
 
+    private void ResolvePlayerReference()
+    {
+        if (Player.Instance != null)
+        {
+            player = Player.Instance;
+            return;
+        }
+
+        if (player == null)
+            player = Object.FindFirstObjectByType<Player>();
+    }
+
     public bool BeginPlacement(BuildingData data)
     {
         if (logPlacementDiagnostics)
@@ -216,8 +230,7 @@ public sealed class BuildingPlacementController : MonoBehaviour
             Debug.Log($"[Building Placement] Request received for '{dataName}' ({category}).", this);
         }
 
-        if (player == null)
-            player = Object.FindFirstObjectByType<Player>();
+        ResolvePlayerReference();
 
         if (!enabled)
             return RejectBeginPlacement("controller is disabled");

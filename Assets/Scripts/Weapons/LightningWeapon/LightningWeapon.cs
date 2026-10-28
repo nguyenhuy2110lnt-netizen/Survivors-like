@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public class LightningWeapon : MonoBehaviour
+public class LightningWeapon : MonoBehaviour, IPlayerDeathHandler
 {
     [SerializeField] private LightningWeaponData lightningWeaponData;
     [SerializeField] private GameObject lightningEffectPrefab;
@@ -65,7 +65,7 @@ public class LightningWeapon : MonoBehaviour
 
     private void Update()
     {
-        if (SceneManager.GetActiveScene().name != "GamePlay")
+        if (SceneManager.GetActiveScene().name != "GamePlay" || Time.timeScale <= 0f)
             return;
 
         if (upgradeStats == null || playerHealth == null)
@@ -102,7 +102,7 @@ public class LightningWeapon : MonoBehaviour
 
         while (targetsHit < GetMaxTargets())
         {
-            if (!IsPlayerAlive())
+            if (!IsPlayerAlive() || Time.timeScale <= 0f)
                 yield break;
 
             Vector2 sourcePosition = GetSourcePosition(
@@ -146,7 +146,7 @@ public class LightningWeapon : MonoBehaviour
             float delayElapsed = 0f;
             while (delayElapsed < GetChainDelay())
             {
-                if (!IsPlayerAlive())
+                if (!IsPlayerAlive() || Time.timeScale <= 0f)
                     yield break;
 
                 delayElapsed += Time.deltaTime;
@@ -340,6 +340,12 @@ public class LightningWeapon : MonoBehaviour
 
     private void OnDisable()
     {
+        StopForPlayerDeath();
+    }
+
+    public void StopForPlayerDeath()
+    {
+        cooldownTimer = 0f;
         StopAllCoroutines();
 
         for (int i = 0; i < effectPool.Count; i++)

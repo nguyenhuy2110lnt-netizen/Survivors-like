@@ -102,7 +102,7 @@ public class SwordSlashGroup : MonoBehaviour
     public void ApplyImpact(SwordSlash source)
     {
         if (!slashActive || source == null || source != activeSlash || owner == null ||
-            !owner.isActiveAndEnabled)
+            !owner.isActiveAndEnabled || !owner.IsPlayerAlive() || Time.timeScale <= 0f)
         {
             return;
         }

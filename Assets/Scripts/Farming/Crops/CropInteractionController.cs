@@ -27,8 +27,7 @@ public sealed class CropInteractionController : MonoBehaviour
 
     private void Awake()
     {
-        if (player == null)
-            player = GetComponent<Player>();
+        ResolvePlayerReference();
     }
 
     private void OnDisable()
@@ -39,6 +38,9 @@ public sealed class CropInteractionController : MonoBehaviour
 
     private void Update()
     {
+        if (player == null || player != Player.Instance)
+            ResolvePlayerReference();
+
         if (SceneManager.GetActiveScene().name != FarmSceneName || player == null || hotbar == null ||
             soilManager == null || cropManager == null)
         {
@@ -100,6 +102,19 @@ public sealed class CropInteractionController : MonoBehaviour
         if (debugLogging)
             Debug.Log($"Planted {cropData.CropName} at {crop.PlantedCell}.", crop);
         soilManager.ClearHoverPreview();
+    }
+
+    private void ResolvePlayerReference()
+    {
+        Player currentPlayer = Player.Instance;
+        if (currentPlayer != null)
+        {
+            player = currentPlayer;
+            return;
+        }
+
+        if (player == null)
+            player = GetComponent<Player>();
     }
 
     private void TryHarvest(CropInstance crop)

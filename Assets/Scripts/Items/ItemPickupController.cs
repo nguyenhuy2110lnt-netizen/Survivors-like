@@ -32,6 +32,9 @@ public sealed class ItemPickupController : MonoBehaviour
             return;
         }
 
+        SceneManager.sceneLoaded += HandleSceneLoaded;
+        ResolvePlayerReference();
+
         if (inventory != null)
             inventory.InventoryChanged += OnInventoryChanged;
         itemFilter.useLayerMask = true;
@@ -42,12 +45,17 @@ public sealed class ItemPickupController : MonoBehaviour
 
     private void OnDisable()
     {
+        SceneManager.sceneLoaded -= HandleSceneLoaded;
+
         if (inventory != null)
             inventory.InventoryChanged -= OnInventoryChanged;
     }
 
     private void Update()
     {
+        if (player == null)
+            ResolvePlayerReference();
+
         if (SceneManager.GetActiveScene().name != "Famer" || player == null || inventory == null ||
             Time.time < nextOverlapCheck)
             return;
@@ -112,6 +120,21 @@ public sealed class ItemPickupController : MonoBehaviour
         }
 
         nextOverlapCheck = 0f;
+    }
+
+    private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (scene.name != "Famer")
+            return;
+
+        ResolvePlayerReference();
+        nextOverlapCheck = 0f;
+    }
+
+    private void ResolvePlayerReference()
+    {
+        if (Player.Instance != null)
+            player = Player.Instance;
     }
 
     private void OnDrawGizmosSelected()

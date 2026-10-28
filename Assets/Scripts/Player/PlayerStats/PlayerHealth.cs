@@ -2,6 +2,11 @@ using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
+public interface IPlayerDeathHandler
+{
+    void StopForPlayerDeath();
+}
+
 public class PlayerHealth : MonoBehaviour
 {
     [SerializeField] private PlayerData playerData;
@@ -92,6 +97,13 @@ public class PlayerHealth : MonoBehaviour
         {
             player.SetVelocity(Vector2.zero);
             player.InputHandler?.SetMovementSuppressed(true);
+
+            MonoBehaviour[] gameplayComponents = player.GetComponentsInChildren<MonoBehaviour>(true);
+            for (int i = 0; i < gameplayComponents.Length; i++)
+            {
+                if (gameplayComponents[i] is IPlayerDeathHandler deathHandler)
+                    deathHandler.StopForPlayerDeath();
+            }
         }
 
         PlayerInput playerInput = GetComponent<PlayerInput>();

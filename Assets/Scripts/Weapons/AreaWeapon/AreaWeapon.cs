@@ -1,7 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 
-public class AreaWeapon : MonoBehaviour
+public class AreaWeapon : MonoBehaviour, IPlayerDeathHandler
 {
     [SerializeField] private AreaWeaponData areaWeaponData;
 
@@ -12,6 +12,7 @@ public class AreaWeapon : MonoBehaviour
     private Vector3 targetScale;
     private float timer;
     private PlayerUpgradeStats upgradeStats;
+    private PlayerHealth playerHealth;
 
     private void Start()
     {
@@ -25,6 +26,7 @@ public class AreaWeapon : MonoBehaviour
         upgradeStats = Player.Instance == null
             ? null
             : Player.Instance.GetComponent<PlayerUpgradeStats>();
+        playerHealth = GetComponentInParent<PlayerHealth>();
 
         float sizeMultiplier = upgradeStats == null
             ? 1f
@@ -36,6 +38,12 @@ public class AreaWeapon : MonoBehaviour
 
     private void Update()
     {
+        if (playerHealth != null && playerHealth.IsDead)
+        {
+            StopForPlayerDeath();
+            return;
+        }
+
         float duration = upgradeStats == null
             ? Mathf.Max(0.01f, areaWeaponData.duration)
             : upgradeStats.GetAreaDuration(areaWeaponData.duration);
@@ -85,6 +93,15 @@ public class AreaWeapon : MonoBehaviour
 
     private void OnTriggerStay2D(Collider2D other)
     {
+        if (Time.timeScale <= 0f)
+            return;
+
+        if (playerHealth != null && playerHealth.IsDead)
+        {
+            StopForPlayerDeath();
+            return;
+        }
+
         if (!other.CompareTag("Enemy"))
             return;
 
@@ -124,5 +141,13 @@ public class AreaWeapon : MonoBehaviour
         {
             enemyTimers.Remove(enemyHealth);
         }
+    }
+
+    public void StopForPlayerDeath()
+    {
+        enemyTimers.Clear();
+        if (gameObject.activeSelf)
+            gameObject.SetActive(false);
+        Destroy(gameObject);
     }
 }

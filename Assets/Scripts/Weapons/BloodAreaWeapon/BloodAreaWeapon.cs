@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public class BloodAreaWeapon : MonoBehaviour
+public class BloodAreaWeapon : MonoBehaviour, IPlayerDeathHandler
 {
     [SerializeField] private BloodAreaWeaponData bloodAreaWeaponData;
     [SerializeField] private BloodAreaEffect bloodAreaEffectPrefab;
@@ -85,15 +85,12 @@ public class BloodAreaWeapon : MonoBehaviour
                 : $"Active scene is '{activeSceneName}'; waiting for 'GamePlay' before attacking.");
         }
 
-        if (activeSceneName != "GamePlay")
+        if (activeSceneName != "GamePlay" || Time.timeScale <= 0f)
             return;
 
         ResolvePlayerReferences();
         if (playerHealth != null && playerHealth.IsDead)
-        {
-            enabled = false;
             return;
-        }
 
         RemoveFinishedAreas();
 
@@ -374,6 +371,18 @@ public class BloodAreaWeapon : MonoBehaviour
 
     private void OnDisable()
     {
+        for (int i = 0; i < activeAreas.Count; i++)
+        {
+            if (activeAreas[i] != null)
+                activeAreas[i].EndImmediately();
+        }
+
+        activeAreas.Clear();
+    }
+
+    public void StopForPlayerDeath()
+    {
+        nextAttackTime = Time.time + GetCooldown();
         for (int i = 0; i < activeAreas.Count; i++)
         {
             if (activeAreas[i] != null)

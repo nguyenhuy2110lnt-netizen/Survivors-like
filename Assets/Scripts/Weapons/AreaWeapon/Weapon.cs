@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public class Weapon : MonoBehaviour
+public class Weapon : MonoBehaviour, IPlayerDeathHandler
 {
     [SerializeField] private GameObject areaWeaponPrefab;
     [SerializeField] private float cooldown = 5f;
@@ -10,11 +10,18 @@ public class Weapon : MonoBehaviour
     public float Cooldown => cooldown;
 
     private float spawnCounter;
+    private PlayerHealth playerHealth;
+
+    private void Awake()
+    {
+        playerHealth = GetComponentInParent<PlayerHealth>();
+    }
 
     private void Update()
     {
         // Chỉ hoạt động ở GamePlay
-        if (SceneManager.GetActiveScene().name != "GamePlay")
+        if (SceneManager.GetActiveScene().name != "GamePlay" || Time.timeScale <= 0f ||
+            !IsPlayerAlive())
             return;
         spawnCounter += Time.deltaTime;
 
@@ -27,11 +34,35 @@ public class Weapon : MonoBehaviour
 
     private void SpawnAreaWeapon()
     {
+        if (!IsPlayerAlive() || areaWeaponPrefab == null)
+            return;
+
         Instantiate(
             areaWeaponPrefab,
             transform.position,
             Quaternion.identity,
             transform
         );
+    }
+
+    public void StopForPlayerDeath()
+    {
+        spawnCounter = 0f;
+
+        AreaWeapon[] activeEffects = GetComponentsInChildren<AreaWeapon>(true);
+        for (int i = 0; i < activeEffects.Length; i++)
+        {
+            AreaWeapon effect = activeEffects[i];
+            if (effect == null)
+                continue;
+
+            effect.gameObject.SetActive(false);
+            Destroy(effect.gameObject);
+        }
+    }
+
+    private bool IsPlayerAlive()
+    {
+        return playerHealth == null || !playerHealth.IsDead;
     }
 }

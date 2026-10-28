@@ -69,7 +69,8 @@ public class Lightning2Strike : MonoBehaviour
     // duplicate events or manual calls harmless.
     public void ApplyImpactDamage()
     {
-        if (!initialized || impactApplied)
+        if (!initialized || impactApplied || Time.timeScale <= 0f ||
+            (owner != null && !owner.IsOwnerAlive))
             return;
 
         impactApplied = true;

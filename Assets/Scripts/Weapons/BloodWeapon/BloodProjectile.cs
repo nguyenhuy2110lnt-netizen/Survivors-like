@@ -60,6 +60,12 @@ public class BloodProjectile : MonoBehaviour
         if (!initialized || impacted)
             return;
 
+        if (owner != null && !owner.IsOwnerAlive)
+        {
+            StopImmediately();
+            return;
+        }
+
         lifetime += Time.fixedDeltaTime;
 
         Vector2 currentPosition = projectileBody == null
@@ -105,6 +111,15 @@ public class BloodProjectile : MonoBehaviour
         if (!initialized || impacted)
             return;
 
+        if (Time.timeScale <= 0f)
+            return;
+
+        if (owner != null && !owner.IsOwnerAlive)
+        {
+            StopImmediately();
+            return;
+        }
+
         EnemyHealth enemy = other == null
             ? null
             : other.GetComponentInParent<EnemyHealth>();
@@ -129,6 +144,12 @@ public class BloodProjectile : MonoBehaviour
     {
         if (impacted)
             return;
+
+        if (owner != null && !owner.IsOwnerAlive)
+        {
+            StopImmediately();
+            return;
+        }
 
         impacted = true;
 
@@ -158,8 +179,26 @@ public class BloodProjectile : MonoBehaviour
         else
         {
             vortex.Initialize(owner);
+            owner.RegisterAttack(vortexObject);
         }
 
         Destroy(gameObject);
+    }
+
+    private void StopImmediately()
+    {
+        initialized = false;
+        impacted = true;
+        if (projectileBody != null)
+            projectileBody.linearVelocity = Vector2.zero;
+
+        gameObject.SetActive(false);
+        Destroy(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        if (owner != null)
+            owner.UnregisterAttack(gameObject);
     }
 }

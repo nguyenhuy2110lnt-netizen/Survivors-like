@@ -11,6 +11,7 @@ public class BallProjectile : MonoBehaviour
     private Vector2 direction = Vector2.right;
     private int hitCount;
     private PlayerUpgradeStats upgradeStats;
+    private BallWeapon owner;
 
     private readonly HashSet<EnemyHealth> hitEnemies = new();
 
@@ -33,8 +34,11 @@ public class BallProjectile : MonoBehaviour
             transform.localScale *= upgradeStats.BallSizeMultiplier;
     }
 
-    public void Initialize(Vector2 initialDirection)
+    public void Initialize(Vector2 initialDirection, BallWeapon weapon)
     {
+        owner = weapon;
+        owner?.RegisterProjectile(this);
+
         direction = initialDirection.sqrMagnitude > 0.01f
             ? initialDirection.normalized
             : Vector2.right;
@@ -51,6 +55,15 @@ public class BallProjectile : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
+        if (Time.timeScale <= 0f)
+            return;
+
+        if (owner != null && !owner.IsOwnerAlive)
+        {
+            StopImmediately();
+            return;
+        }
+
         if (!other.CompareTag("Enemy"))
             return;
 
@@ -112,5 +125,25 @@ public class BallProjectile : MonoBehaviour
         {
             transform.right = direction;
         }
+    }
+
+    internal void StopImmediately()
+    {
+        BallWeapon currentOwner = owner;
+        owner = null;
+        if (currentOwner != null)
+            currentOwner.UnregisterProjectile(this);
+
+        if (rb != null)
+            rb.linearVelocity = Vector2.zero;
+
+        gameObject.SetActive(false);
+        Destroy(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        if (owner != null)
+            owner.UnregisterProjectile(this);
     }
 }

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public class Lightning2Weapon : MonoBehaviour
+public class Lightning2Weapon : MonoBehaviour, IPlayerDeathHandler
 {
     [SerializeField] private Lightning2WeaponData lightning2WeaponData;
     [SerializeField] private GameObject strikePrefab;
@@ -64,7 +64,7 @@ public class Lightning2Weapon : MonoBehaviour
 
     private void Update()
     {
-        if (SceneManager.GetActiveScene().name != "GamePlay")
+        if (SceneManager.GetActiveScene().name != "GamePlay" || Time.timeScale <= 0f)
             return;
 
         if (upgradeStats == null || playerHealth == null)
@@ -92,7 +92,7 @@ public class Lightning2Weapon : MonoBehaviour
 
         for (int i = 0; i < strikeCount; i++)
         {
-            if (!IsPlayerAlive())
+            if (!IsPlayerAlive() || Time.timeScale <= 0f)
                 yield break;
 
             EnemyHealth target = FindNearestEnemy(transform.position, selectedTargets);
@@ -119,7 +119,7 @@ public class Lightning2Weapon : MonoBehaviour
             float elapsed = 0f;
             while (elapsed < strikeInterval)
             {
-                if (!IsPlayerAlive())
+                if (!IsPlayerAlive() || Time.timeScale <= 0f)
                     yield break;
 
                 elapsed += Time.deltaTime;
@@ -232,6 +232,8 @@ public class Lightning2Weapon : MonoBehaviour
         return playerHealth == null || !playerHealth.IsDead;
     }
 
+    internal bool IsOwnerAlive => IsPlayerAlive();
+
     private static bool IsValidEnemy(EnemyHealth enemy)
     {
         return enemy != null &&
@@ -303,6 +305,12 @@ public class Lightning2Weapon : MonoBehaviour
 
     private void OnDisable()
     {
+        StopForPlayerDeath();
+    }
+
+    public void StopForPlayerDeath()
+    {
+        cooldownTimer = 0f;
         StopAllCoroutines();
 
         for (int i = 0; i < strikePool.Count; i++)

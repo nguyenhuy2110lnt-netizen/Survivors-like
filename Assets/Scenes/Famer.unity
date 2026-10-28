@@ -1227,6 +1227,7 @@ GameObject:
   - component: {fileID: 402823353}
   - component: {fileID: 402823354}
   - component: {fileID: 402823355}
+  - component: {fileID: 402823356}
   m_Layer: 0
   m_Name: CinemachineCamera
   m_TagString: Untagged
@@ -1311,6 +1312,18 @@ MonoBehaviour:
     RotationDamping: {x: 1, y: 1, z: 1}
     QuaternionDamping: 1
   FollowOffset: {x: 0, y: 0, z: -10}
+--- !u!114 &402823356
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 402823352}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 85621bfa5ea190843bcf7d4addf91220, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::CameraFollow2D
 --- !u!224 &415290289 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 5649001056279314029, guid: 415f6effc46657741abc1a851e9f5861, type: 3}
@@ -52598,7 +52611,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1472147625
 RectTransform:
   m_ObjectHideFlags: 0

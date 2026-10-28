@@ -92,6 +92,12 @@ public class BloodAttack : MonoBehaviour
 
     private void Update()
     {
+        if (owner != null && !owner.IsOwnerAlive)
+        {
+            StopImmediately();
+            return;
+        }
+
         if (ending)
         {
             endTimer += Time.deltaTime;
@@ -129,6 +135,12 @@ public class BloodAttack : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (owner != null && !owner.IsOwnerAlive)
+        {
+            StopImmediately();
+            return;
+        }
+
         if (ending || pullStrength <= 0f || enemiesInArea.Count == 0)
             return;
 
@@ -181,6 +193,15 @@ public class BloodAttack : MonoBehaviour
 
     private void OnTriggerStay2D(Collider2D other)
     {
+        if (Time.timeScale <= 0f)
+            return;
+
+        if (owner != null && !owner.IsOwnerAlive)
+        {
+            StopImmediately();
+            return;
+        }
+
         EnemyHealth enemy = RegisterEnemy(other);
         if (enemy == null || ending)
             return;
@@ -240,6 +261,23 @@ public class BloodAttack : MonoBehaviour
         }
 
         return enemy == null || enemy.CurrentHealth <= 0f ? null : enemy;
+    }
+
+    private void StopImmediately()
+    {
+        damageTimers.Clear();
+        enemiesInArea.Clear();
+        if (attackCollider != null)
+            attackCollider.enabled = false;
+
+        gameObject.SetActive(false);
+        Destroy(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        if (owner != null)
+            owner.UnregisterAttack(gameObject);
     }
 
     private void BeginEnding()

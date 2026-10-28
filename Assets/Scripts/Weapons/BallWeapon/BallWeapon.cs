@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public class BallWeapon : MonoBehaviour
+public class BallWeapon : MonoBehaviour, IPlayerDeathHandler
 {
     [SerializeField] private GameObject projectilePrefab;
     [SerializeField] private float cooldown = 3f;
@@ -21,7 +21,14 @@ public class BallWeapon : MonoBehaviour
     public int ProjectileCount => EffectiveProjectileCount;
     public float SpreadAngle => spreadAngle;
 
+    private readonly HashSet<BallProjectile> activeProjectiles = new HashSet<BallProjectile>();
     private float spawnCounter;
+    private PlayerHealth playerHealth;
+
+    private void Awake()
+    {
+        playerHealth = GetComponentInParent<PlayerHealth>();
+    }
 
     private float EffectiveCooldown
     {
@@ -59,7 +66,8 @@ public class BallWeapon : MonoBehaviour
 
     private void Update()
     {
-        if (SceneManager.GetActiveScene().name != "GamePlay")
+        if (SceneManager.GetActiveScene().name != "GamePlay" || Time.timeScale <= 0f ||
+            !IsPlayerAlive())
             return;
 
         spawnCounter += Time.deltaTime;
@@ -75,6 +83,9 @@ public class BallWeapon : MonoBehaviour
 
     private void TrySpawnBalls()
     {
+        if (!IsPlayerAlive() || projectilePrefab == null)
+            return;
+
         EnemyHealth target = FindNearestEnemy();
 
         if (target == null)
@@ -106,9 +117,42 @@ public class BallWeapon : MonoBehaviour
 
             if (ball != null)
             {
-                ball.Initialize(shotDirection);
+                ball.Initialize(shotDirection, this);
             }
         }
+    }
+
+    internal bool IsOwnerAlive => playerHealth == null || !playerHealth.IsDead;
+
+    internal void RegisterProjectile(BallProjectile projectile)
+    {
+        if (projectile != null)
+            activeProjectiles.Add(projectile);
+    }
+
+    internal void UnregisterProjectile(BallProjectile projectile)
+    {
+        if (projectile != null)
+            activeProjectiles.Remove(projectile);
+    }
+
+    public void StopForPlayerDeath()
+    {
+        spawnCounter = 0f;
+        BallProjectile[] projectiles = new BallProjectile[activeProjectiles.Count];
+        activeProjectiles.CopyTo(projectiles);
+        activeProjectiles.Clear();
+
+        for (int i = 0; i < projectiles.Length; i++)
+        {
+            if (projectiles[i] != null)
+                projectiles[i].StopImmediately();
+        }
+    }
+
+    private bool IsPlayerAlive()
+    {
+        return IsOwnerAlive;
     }
 
     private EnemyHealth FindNearestEnemy()
