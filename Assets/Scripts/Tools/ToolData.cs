@@ -8,6 +8,13 @@ public enum ToolCategory
     Miscellaneous
 }
 
+public enum TemporaryBuffStat
+{
+    None,
+    AttackDamage,
+    MovementSpeed
+}
+
 [CreateAssetMenu(fileName = "ItemData", menuName = "Farming/Item Data")]
 public sealed class ToolData : ScriptableObject
 {
@@ -23,6 +30,11 @@ public sealed class ToolData : ScriptableObject
     [SerializeField] private bool canBeDropped = true;
     [SerializeField] private GameObject worldDropPrefab;
 
+    [Header("Temporary Gameplay Buff")]
+    [SerializeField] private TemporaryBuffStat temporaryBuffStat;
+    [SerializeField, Min(0f)] private float temporaryBuffPercent;
+    [SerializeField, Min(0.1f)] private float temporaryBuffDuration = 10f;
+
     public string ItemId => itemId;
     public string ToolName => toolName;
     public string ItemName => toolName;
@@ -34,4 +46,10 @@ public sealed class ToolData : ScriptableObject
     public int MaximumStackSize => Mathf.Max(1, maximumStackSize);
     public bool CanBeDropped => canBeDropped;
     public GameObject WorldDropPrefab => worldDropPrefab;
+    public TemporaryBuffStat TemporaryBuffStat => temporaryBuffStat;
+    public float TemporaryBuffPercent => Mathf.Max(0f, temporaryBuffPercent);
+    public float TemporaryBuffDuration => Mathf.Max(0.1f, temporaryBuffDuration);
+    public bool HasTemporaryStatBuff => category == ToolCategory.Consumable &&
+        temporaryBuffStat != TemporaryBuffStat.None && temporaryBuffPercent > 0f &&
+        temporaryBuffDuration >= 0.1f;
 }

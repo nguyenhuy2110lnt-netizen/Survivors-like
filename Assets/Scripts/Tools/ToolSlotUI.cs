@@ -36,6 +36,7 @@ public sealed class ToolSlotUI : MonoBehaviour,
     public int Index => index;
     public ToolData Data { get; private set; }
     public int Quantity { get; private set; }
+    internal ToolHotbarManager Owner => manager;
     internal Image IconImage => icon;
 
     private void Awake()
@@ -107,7 +108,7 @@ public sealed class ToolSlotUI : MonoBehaviour,
     public void OnPointerClick(PointerEventData eventData)
     {
         if (eventData.button == PointerEventData.InputButton.Left)
-            manager?.SelectSlot(index);
+            manager?.HandleLeftClickOnSlot(index);
         else if (eventData.button == PointerEventData.InputButton.Right)
             manager?.TryDropAt(index);
     }

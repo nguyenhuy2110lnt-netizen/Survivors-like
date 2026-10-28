@@ -57,9 +57,107 @@ public class PlayerUpgradeStats : MonoBehaviour
     public float MaxHealthBonus { get; private set; }
     public float MovementSpeedMultiplier { get; private set; } = 1f;
     public float GlobalDamageMultiplier { get; private set; } = 1f;
+    public float TemporaryAttackMultiplier { get; private set; } = 1f;
+    public float TemporaryMovementSpeedMultiplier { get; private set; } = 1f;
 
     private readonly Dictionary<UpgradeData, int> upgradeLevels =
         new Dictionary<UpgradeData, int>();
+    private readonly List<ActiveTimedBuff> activeTimedBuffs = new List<ActiveTimedBuff>();
+    private int nextTimedBuffToken = 1;
+
+    private sealed class ActiveTimedBuff
+    {
+        public int Token;
+        public TemporaryBuffStat Stat;
+        public float Multiplier;
+        public float ExpiresAt;
+    }
+
+    private void Update()
+    {
+        if (activeTimedBuffs.Count == 0 || Time.timeScale <= 0f)
+            return;
+
+        bool changed = false;
+        for (int i = activeTimedBuffs.Count - 1; i >= 0; i--)
+        {
+            if (Time.time < activeTimedBuffs[i].ExpiresAt)
+                continue;
+
+            activeTimedBuffs.RemoveAt(i);
+            changed = true;
+        }
+
+        if (changed)
+            RecalculateTemporaryBuffs();
+    }
+
+    public bool TryApplyTemporaryBuff(ToolData item, out int buffToken)
+    {
+        buffToken = 0;
+        if (item == null || !item.HasTemporaryStatBuff || Time.timeScale <= 0f)
+            return false;
+
+        int token = nextTimedBuffToken++;
+        if (nextTimedBuffToken <= 0)
+            nextTimedBuffToken = 1;
+
+        activeTimedBuffs.Add(new ActiveTimedBuff
+        {
+            Token = token,
+            Stat = item.TemporaryBuffStat,
+            Multiplier = 1f + item.TemporaryBuffPercent,
+            ExpiresAt = Time.time + item.TemporaryBuffDuration
+        });
+
+        buffToken = token;
+        RecalculateTemporaryBuffs();
+        return true;
+    }
+
+    public void RemoveTemporaryBuff(int buffToken)
+    {
+        if (buffToken == 0)
+            return;
+
+        for (int i = activeTimedBuffs.Count - 1; i >= 0; i--)
+        {
+            if (activeTimedBuffs[i].Token != buffToken)
+                continue;
+
+            activeTimedBuffs.RemoveAt(i);
+            RecalculateTemporaryBuffs();
+            return;
+        }
+    }
+
+    public void ClearTemporaryBuffs()
+    {
+        if (activeTimedBuffs.Count == 0 && TemporaryAttackMultiplier == 1f &&
+            TemporaryMovementSpeedMultiplier == 1f)
+            return;
+
+        activeTimedBuffs.Clear();
+        RecalculateTemporaryBuffs();
+    }
+
+    private void RecalculateTemporaryBuffs()
+    {
+        float attackMultiplier = 1f;
+        float movementMultiplier = 1f;
+        for (int i = 0; i < activeTimedBuffs.Count; i++)
+        {
+            ActiveTimedBuff buff = activeTimedBuffs[i];
+            if (buff.Stat == TemporaryBuffStat.AttackDamage)
+                attackMultiplier *= buff.Multiplier;
+            else if (buff.Stat == TemporaryBuffStat.MovementSpeed)
+                movementMultiplier *= buff.Multiplier;
+        }
+
+        TemporaryAttackMultiplier = attackMultiplier;
+        TemporaryMovementSpeedMultiplier = movementMultiplier;
+        StatsChanged?.Invoke();
+    }
 
     public int GetUpgradeLevel(UpgradeData upgrade)
     {
@@ -102,7 +200,7 @@ public class PlayerUpgradeStats : MonoBehaviour
 
     public float GetAreaDamage(float baseDamage)
     {
-        return baseDamage * AreaDamageMultiplier * GlobalDamageMultiplier;
+        return baseDamage * AreaDamageMultiplier * GlobalDamageMultiplier * TemporaryAttackMultiplier;
     }
 
     public float GetAreaDamageInterval(float baseInterval)
@@ -117,7 +215,7 @@ public class PlayerUpgradeStats : MonoBehaviour
 
     public float GetBallDamage(float baseDamage)
     {
-        return baseDamage * BallDamageMultiplier * GlobalDamageMultiplier;
+        return baseDamage * BallDamageMultiplier * GlobalDamageMultiplier * TemporaryAttackMultiplier;
     }
 
     public float GetBallSpeed(float baseSpeed)
@@ -142,7 +240,7 @@ public class PlayerUpgradeStats : MonoBehaviour
 
     public float GetBloodDamage(float baseDamage)
     {
-        return baseDamage * BloodDamageMultiplier * GlobalDamageMultiplier;
+        return baseDamage * BloodDamageMultiplier * GlobalDamageMultiplier * TemporaryAttackMultiplier;
     }
 
     public float GetBloodRadius(float baseRadius)
@@ -172,7 +270,7 @@ public class PlayerUpgradeStats : MonoBehaviour
 
     public float GetBloodAreaDamage(float baseDamage)
     {
-        return baseDamage * BloodAreaDamageMultiplier * GlobalDamageMultiplier;
+        return baseDamage * BloodAreaDamageMultiplier * GlobalDamageMultiplier * TemporaryAttackMultiplier;
     }
 
     public float GetBloodAreaRadius(float baseRadius)
@@ -208,7 +306,7 @@ public class PlayerUpgradeStats : MonoBehaviour
 
     public float GetLightningDamage(float baseDamage)
     {
-        return baseDamage * LightningDamageMultiplier * GlobalDamageMultiplier;
+        return baseDamage * LightningDamageMultiplier * GlobalDamageMultiplier * TemporaryAttackMultiplier;
     }
 
     public float GetLightningCooldown(float baseCooldown)
@@ -233,7 +331,7 @@ public class PlayerUpgradeStats : MonoBehaviour
 
     public float GetLightning2Damage(float baseDamage)
     {
-        return baseDamage * Lightning2DamageMultiplier * GlobalDamageMultiplier;
+        return baseDamage * Lightning2DamageMultiplier * GlobalDamageMultiplier * TemporaryAttackMultiplier;
     }
 
     public float GetLightning2Radius(float baseRadius)
@@ -263,7 +361,7 @@ public class PlayerUpgradeStats : MonoBehaviour
 
     public float GetSwordDamage(float baseDamage)
     {
-        return Mathf.Max(0f, baseDamage * SwordDamageMultiplier * GlobalDamageMultiplier);
+        return Mathf.Max(0f, baseDamage * SwordDamageMultiplier * GlobalDamageMultiplier * TemporaryAttackMultiplier);
     }
 
     public float GetSwordRange(float baseRange)

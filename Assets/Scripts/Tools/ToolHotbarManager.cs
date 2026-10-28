@@ -11,6 +11,16 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public sealed class ToolHotbarManager : MonoBehaviour
 {
+    public enum HotbarRole
+    {
+        Farm,
+        Gameplay
+    }
+
+    private const string FarmSceneName = "Famer";
+    private const string GameplaySceneName = "GamePlay";
+
+    [SerializeField] private HotbarRole hotbarRole = HotbarRole.Farm;
     [SerializeField] private ToolSlotUI[] slots = Array.Empty<ToolSlotUI>();
     [SerializeField] private ToolData[] initialLoadout = Array.Empty<ToolData>();
     [SerializeField] private ToolData[] registeredItems = Array.Empty<ToolData>();
@@ -34,11 +44,23 @@ public sealed class ToolHotbarManager : MonoBehaviour
     private Quaternion originalLocalRotation;
     private Color originalIconColor;
     private bool interactionLocked;
+    private PointerEventData usePointerEventData;
+    private EventSystem usePointerEventSystem;
+    private readonly List<RaycastResult> uiRaycastResults = new List<RaycastResult>(8);
+    private int lastSuccessfulConsumableUseFrame = -1;
+    private static ToolHotbarManager farmInstance;
+    private static ToolHotbarManager gameplayInstance;
+    private static ToolHotbarManager activeDragManager;
 
-    public static ToolHotbarManager Instance { get; private set; }
+    public static ToolHotbarManager Instance => GetActiveForScene();
+    public static ToolHotbarManager FarmInstance => farmInstance;
+    public static ToolHotbarManager GameplayInstance => gameplayInstance;
+    public HotbarRole Role => hotbarRole;
+    public int SlotCount => slots != null ? slots.Length : 0;
     public int SelectedSlotIndex { get; private set; }
     public ToolData SelectedTool => GetToolAt(SelectedSlotIndex);
     public bool IsDragging => dragSource != null;
+    public static bool IsAnyDragInProgress => activeDragManager != null && activeDragManager.dragSource != null;
     public bool InteractionLocked => interactionLocked;
     public int EmptySlotCount => slots == null ? 0 : slots.Count(slot => slot != null && slot.Data == null);
     public bool HasEmptySlot => EmptySlotCount > 0;
@@ -50,20 +72,15 @@ public sealed class ToolHotbarManager : MonoBehaviour
 
     private void OnEnable()
     {
-        if (SceneManager.GetActiveScene().name != "Famer")
+        ToolHotbarManager existing = hotbarRole == HotbarRole.Farm ? farmInstance : gameplayInstance;
+        if (existing != null && existing != this)
         {
+            Debug.LogError($"A second {hotbarRole} ToolHotbarManager is active.", this);
             enabled = false;
             return;
         }
 
-        if (Instance != null && Instance != this)
-        {
-            Debug.LogError("A second ToolHotbarManager is active in the Famer scene.", this);
-            enabled = false;
-            return;
-        }
-
-        Instance = this;
+        RegisterInstance();
     }
 
     private void Awake()
@@ -71,17 +88,18 @@ public sealed class ToolHotbarManager : MonoBehaviour
         if (canvas == null)
             canvas = GetComponentInParent<Canvas>();
 
-        if (slots == null || slots.Length != 8 || slots.Any(slot => slot == null))
+        int expectedSlotCount = hotbarRole == HotbarRole.Farm ? 8 : 5;
+        if (slots == null || slots.Length != expectedSlotCount || slots.Any(slot => slot == null))
         {
             slots = GetComponentsInChildren<ToolSlotUI>(true)
                 .OrderBy(slot => slot.transform.GetSiblingIndex())
-                .Take(8)
+                .Take(expectedSlotCount)
                 .ToArray();
         }
 
-        if (slots.Length != 8)
+        if (slots.Length != expectedSlotCount)
         {
-            Debug.LogError($"ToolHotbarManager requires 8 ToolSlotUI components; found {slots.Length}.", this);
+            Debug.LogError($"{hotbarRole} ToolHotbarManager requires {expectedSlotCount} ToolSlotUI components; found {slots.Length}.", this);
             enabled = false;
             return;
         }
@@ -91,21 +109,29 @@ public sealed class ToolHotbarManager : MonoBehaviour
             ToolData data = initialLoadout != null && i < initialLoadout.Length
                 ? initialLoadout[i]
                 : null;
+            if (data != null && !CanOccupySlot(data, hotbarRole))
+            {
+                Debug.LogWarning($"'{data.ItemName}' is not allowed in the {hotbarRole} hotbar and was left out of its initial loadout.", this);
+                data = null;
+            }
             slots[i].Initialize(this, i, data);
         }
     }
 
     private void Start()
     {
-        SetSelectedSlot(Mathf.Clamp(initiallySelectedSlot, 0, 7), true);
+        SetSelectedSlot(Mathf.Clamp(initiallySelectedSlot, 0, slots.Length - 1), true);
     }
 
     private void Update()
     {
+        if (!IsInputContextActive || interactionLocked || Time.timeScale <= 0f)
+            return;
+
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null)
         {
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < slots.Length; i++)
             {
                 if (GetDigitKey(keyboard, i).wasPressedThisFrame)
                 {
@@ -119,16 +145,67 @@ public sealed class ToolHotbarManager : MonoBehaviour
         {
             float wheel = Mouse.current.scroll.ReadValue().y;
             if (wheel > 0f)
-                SelectSlot((SelectedSlotIndex + 7) % 8);
+                SelectSlot((SelectedSlotIndex + slots.Length - 1) % slots.Length);
             else if (wheel < 0f)
-                SelectSlot((SelectedSlotIndex + 1) % 8);
+                SelectSlot((SelectedSlotIndex + 1) % slots.Length);
+
+            if (hotbarRole == HotbarRole.Gameplay && Mouse.current.leftButton.wasPressedThisFrame &&
+                !IsPointerOverUI(Mouse.current.position.ReadValue()))
+            {
+                TryUseSelectedConsumable();
+            }
         }
     }
 
     private void OnDestroy()
     {
-        if (Instance == this)
-            Instance = null;
+        UnregisterInstance();
+    }
+
+    private void OnDisable()
+    {
+        if (dragSource != null)
+            EndDrag(dragSource);
+        UnregisterInstance();
+    }
+
+    public static ToolHotbarManager GetActiveForScene()
+    {
+        string sceneName = SceneManager.GetActiveScene().name;
+        if (sceneName == GameplaySceneName)
+            return gameplayInstance != null ? gameplayInstance : farmInstance;
+        if (sceneName == FarmSceneName)
+            return farmInstance != null ? farmInstance : gameplayInstance;
+        return null;
+    }
+
+    public static void SetAllInteractionLocked(bool locked)
+    {
+        farmInstance?.SetInteractionLocked(locked);
+        gameplayInstance?.SetInteractionLocked(locked);
+    }
+
+    private bool IsInputContextActive =>
+        (hotbarRole == HotbarRole.Farm && SceneManager.GetActiveScene().name == FarmSceneName) ||
+        (hotbarRole == HotbarRole.Gameplay && SceneManager.GetActiveScene().name == GameplaySceneName);
+
+    private void RegisterInstance()
+    {
+        if (hotbarRole == HotbarRole.Farm)
+            farmInstance = this;
+        else
+            gameplayInstance = this;
+    }
+
+    private void UnregisterInstance()
+    {
+        if (farmInstance == this)
+            farmInstance = null;
+        if (gameplayInstance == this)
+            gameplayInstance = null;
+
+        if (activeDragManager == this)
+            activeDragManager = null;
     }
 
     public void SelectSlot(int index)
@@ -137,6 +214,21 @@ public sealed class ToolHotbarManager : MonoBehaviour
             return;
 
         SetSelectedSlot(index, true);
+    }
+
+    internal void HandleLeftClickOnSlot(int index)
+    {
+        if (interactionLocked || slots == null || index < 0 || index >= slots.Length)
+            return;
+
+        if (index != SelectedSlotIndex)
+        {
+            SelectSlot(index);
+            return;
+        }
+
+        if (hotbarRole == HotbarRole.Gameplay)
+            TryUseSelectedConsumable();
     }
 
     public ToolData GetToolAt(int index)
@@ -171,7 +263,8 @@ public sealed class ToolHotbarManager : MonoBehaviour
 
     public bool CanAddItem(ToolData item, int pendingItemCount = 0)
     {
-        if (item == null || slots == null || pendingItemCount < 0)
+        if (interactionLocked || item == null || slots == null || pendingItemCount < 0 ||
+            !CanOccupySlot(item, hotbarRole))
             return false;
 
         long availableCapacity = 0;
@@ -266,11 +359,16 @@ public sealed class ToolHotbarManager : MonoBehaviour
         if (interactionLocked || slots == null || index < 0 || index >= slots.Length)
             return false;
 
+        // Gameplay throws only the selected ToolGamePlay item. Farm keeps its
+        // existing right-click-per-slot behavior.
+        if (hotbarRole == HotbarRole.Gameplay && index != SelectedSlotIndex)
+            return false;
+
         ToolData item = GetToolAt(index);
         if (debugItemLogging)
             Debug.Log($"[ItemDrop] Right-click detected on Slot {index}.", this);
 
-        if (IsDragging || dropController == null || item == null || !item.CanBeDropped)
+        if (IsAnyDragInProgress || dropController == null || item == null || !item.CanBeDropped)
         {
             if (debugItemLogging)
                 Debug.Log($"[ItemDrop] Drop unavailable on Slot {index} (empty slot, drag in progress, or item cannot be dropped).", this);
@@ -337,7 +435,7 @@ public sealed class ToolHotbarManager : MonoBehaviour
 
     public bool TryAddItem(ToolData item)
     {
-        if (item == null || slots == null)
+        if (interactionLocked || item == null || slots == null || !CanOccupySlot(item, hotbarRole))
             return false;
 
         if (item.IsStackable)
@@ -393,10 +491,12 @@ public sealed class ToolHotbarManager : MonoBehaviour
 
     internal void BeginDrag(ToolSlotUI source, PointerEventData eventData)
     {
-        if (interactionLocked || IsDragging || source == null || source.Data == null || source.IconImage == null || canvas == null)
+        if (interactionLocked || IsAnyDragInProgress || source == null || source.Data == null ||
+            source.IconImage == null || canvas == null || !CanOccupySlot(source.Data, hotbarRole))
             return;
 
         dragSource = source;
+        activeDragManager = this;
         tooltip?.Hide();
         draggedIcon = source.IconImage;
         draggedRect = draggedIcon.rectTransform;
@@ -435,23 +535,23 @@ public sealed class ToolHotbarManager : MonoBehaviour
 
     internal void DropOn(ToolSlotUI destination)
     {
-        if (interactionLocked || !IsDragging || destination == null)
+        ToolHotbarManager sourceManager = activeDragManager;
+        ToolSlotUI source = sourceManager != null ? sourceManager.dragSource : null;
+        if (interactionLocked || sourceManager == null || source == null || destination == null ||
+            sourceManager.interactionLocked)
             return;
 
-        if (destination == dragSource)
+        ToolHotbarManager destinationManager = destination.Owner;
+        if (destinationManager == null || destination == source)
             return;
 
-        ToolData selectedBeforeDrop = SelectedTool;
-        ToolData sourceData = dragSource.Data;
-        int sourceQuantity = dragSource.Quantity;
-        ToolData destinationData = destination.Data;
-        int destinationQuantity = destination.Quantity;
-        dragSource.SetData(destinationData, destinationQuantity);
-        destination.SetData(sourceData, sourceQuantity);
+        if (sourceManager == destinationManager)
+        {
+            SwapWithinHotbar(sourceManager, source, destination);
+            return;
+        }
 
-        if (SelectedTool != selectedBeforeDrop)
-            SelectionChanged?.Invoke(SelectedSlotIndex, SelectedTool);
-        InventoryChanged?.Invoke();
+        TransferAcrossHotbars(sourceManager, source, destinationManager, destination);
     }
 
     internal void EndDrag(ToolSlotUI source)
@@ -480,17 +580,14 @@ public sealed class ToolHotbarManager : MonoBehaviour
 
         ToolSlotUI oldSource = dragSource;
         dragSource = null;
+        activeDragManager = null;
         draggedIcon = null;
         draggedRect = null;
         originalParent = null;
 
         // Rendering after restoration handles both accepted drops and cancelled drops.
-        for (int i = 0; i < slots.Length; i++)
-        {
-            slots[i].SetDropTarget(false);
-            slots[i].RefreshIcon();
-        }
-
+        RefreshAllSlotVisuals(farmInstance);
+        RefreshAllSlotVisuals(gameplayInstance);
         oldSource.SetDropTarget(false);
     }
 
@@ -499,11 +596,163 @@ public sealed class ToolHotbarManager : MonoBehaviour
         if (slot == null)
             return;
 
-        slot.SetDropTarget(hovered && IsDragging && slot != dragSource);
-        if (hovered && !IsDragging && slot.Data != null)
+        ToolSlotUI activeSource = activeDragManager != null ? activeDragManager.dragSource : null;
+        slot.SetDropTarget(hovered && activeSource != null && slot != activeSource);
+        if (hovered && activeSource == null && slot.Data != null)
             tooltip?.Show(slot.Data);
         else if (!hovered)
             tooltip?.Hide();
+    }
+
+    private static void SwapWithinHotbar(ToolHotbarManager manager, ToolSlotUI source, ToolSlotUI destination)
+    {
+        ToolData selectedBefore = manager.SelectedTool;
+        ToolData sourceData = source.Data;
+        int sourceQuantity = source.Quantity;
+        ToolData destinationData = destination.Data;
+        int destinationQuantity = destination.Quantity;
+        source.SetData(destinationData, destinationQuantity);
+        destination.SetData(sourceData, sourceQuantity);
+        manager.NotifyInventoryMutation(selectedBefore);
+    }
+
+    private static void TransferAcrossHotbars(ToolHotbarManager sourceManager, ToolSlotUI source,
+        ToolHotbarManager destinationManager, ToolSlotUI destination)
+    {
+        ToolData sourceData = source.Data;
+        ToolData destinationData = destination.Data;
+        if (sourceData == null || !CanTransferBetween(sourceData, sourceManager.hotbarRole, destinationManager.hotbarRole))
+            return;
+
+        ToolData sourceSelectedBefore = sourceManager.SelectedTool;
+        ToolData destinationSelectedBefore = destinationManager.SelectedTool;
+        int sourceQuantity = source.Quantity;
+        int destinationQuantity = destination.Quantity;
+
+        if (destinationData == null)
+        {
+            destination.SetData(sourceData, sourceQuantity);
+            source.SetData(null);
+        }
+        else if (HasItemId(sourceData, destinationData.ItemId) && sourceData.IsStackable)
+        {
+            int room = Mathf.Max(0, destinationData.MaximumStackSize - destinationQuantity);
+            int moved = Mathf.Min(room, sourceQuantity);
+            if (moved <= 0)
+                return;
+
+            destination.SetData(destinationData, destinationQuantity + moved);
+            int remainder = sourceQuantity - moved;
+            source.SetData(remainder > 0 ? sourceData : null, remainder);
+        }
+        else
+        {
+            if (!CanTransferBetween(destinationData, destinationManager.hotbarRole, sourceManager.hotbarRole))
+                return;
+
+            source.SetData(destinationData, destinationQuantity);
+            destination.SetData(sourceData, sourceQuantity);
+        }
+
+        sourceManager.NotifyInventoryMutation(sourceSelectedBefore);
+        destinationManager.NotifyInventoryMutation(destinationSelectedBefore);
+    }
+
+    private void NotifyInventoryMutation(ToolData selectedBefore)
+    {
+        InventoryChanged?.Invoke();
+        if (SelectedTool != selectedBefore)
+            SelectionChanged?.Invoke(SelectedSlotIndex, SelectedTool);
+    }
+
+    private bool TryUseSelectedConsumable()
+    {
+        if (lastSuccessfulConsumableUseFrame == Time.frameCount)
+            return false;
+
+        ToolData item = SelectedTool;
+        if (hotbarRole != HotbarRole.Gameplay || item == null || !item.HasTemporaryStatBuff ||
+            Time.timeScale <= 0f || interactionLocked)
+            return false;
+
+        Player player = Player.Instance;
+        if (player == null || player.Health == null || player.Health.IsDead)
+            return false;
+
+        PlayerUpgradeStats stats = player.GetComponent<PlayerUpgradeStats>();
+        if (stats == null || !stats.TryApplyTemporaryBuff(item, out int buffToken))
+            return false;
+
+        if (!TryRemoveAt(SelectedSlotIndex, out ToolData removed) || removed != item)
+        {
+            stats.RemoveTemporaryBuff(buffToken);
+            return false;
+        }
+
+        lastSuccessfulConsumableUseFrame = Time.frameCount;
+        return true;
+    }
+
+    private bool IsPointerOverUI(Vector2 screenPosition)
+    {
+        EventSystem eventSystem = EventSystem.current;
+        if (eventSystem == null)
+            return false;
+
+        if (usePointerEventData == null || usePointerEventSystem != eventSystem)
+        {
+            usePointerEventSystem = eventSystem;
+            usePointerEventData = new PointerEventData(eventSystem);
+        }
+
+        usePointerEventData.Reset();
+        usePointerEventData.position = screenPosition;
+        uiRaycastResults.Clear();
+        eventSystem.RaycastAll(usePointerEventData, uiRaycastResults);
+
+        for (int i = 0; i < uiRaycastResults.Count; i++)
+        {
+            if (uiRaycastResults[i].module is GraphicRaycaster)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool CanTransferBetween(ToolData item, HotbarRole source, HotbarRole destination)
+    {
+        if (item == null)
+            return false;
+
+        if (source == HotbarRole.Farm && destination == HotbarRole.Gameplay)
+            return item.HasTemporaryStatBuff;
+
+        if (source == HotbarRole.Gameplay && destination == HotbarRole.Farm)
+            return item.Category == ToolCategory.Material || item.HasTemporaryStatBuff;
+
+        return source == destination && CanOccupySlot(item, destination);
+    }
+
+    private static bool CanOccupySlot(ToolData item, HotbarRole role)
+    {
+        if (item == null)
+            return false;
+
+        return role == HotbarRole.Farm || item.Category == ToolCategory.Material || item.HasTemporaryStatBuff;
+    }
+
+    private static void RefreshAllSlotVisuals(ToolHotbarManager manager)
+    {
+        if (manager == null || manager.slots == null)
+            return;
+
+        for (int i = 0; i < manager.slots.Length; i++)
+        {
+            if (manager.slots[i] == null)
+                continue;
+            manager.slots[i].SetDropTarget(false);
+            manager.slots[i].RefreshIcon();
+        }
     }
 
     private void UpdateDragPosition(Vector2 screenPosition)

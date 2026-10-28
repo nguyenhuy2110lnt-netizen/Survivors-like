@@ -28,6 +28,7 @@ public sealed class WorldItem : MonoBehaviour
     private Transform collectorToLeaveBeforePickup;
     private float collectorLeaveDistance;
     private Vector3 defaultVisualScale;
+    private Coroutine activePickupRoutine;
 #if UNITY_EDITOR
     private bool editorVisualRefreshQueued;
 #endif
@@ -143,8 +144,28 @@ public sealed class WorldItem : MonoBehaviour
             !inventory.CanAddItem(itemData))
             return false;
 
-        StartCoroutine(PickupRoutine(inventory, collector, duration, completed));
+        activePickupRoutine = StartCoroutine(PickupRoutine(inventory, collector, duration, completed));
         return true;
+    }
+
+    public void CancelPickup()
+    {
+        if (!isCollecting)
+            return;
+
+        if (activePickupRoutine != null)
+            StopCoroutine(activePickupRoutine);
+        activePickupRoutine = null;
+        isCollecting = false;
+
+        if (itemVisual != null)
+        {
+            itemVisual.transform.localPosition = Vector3.zero;
+            itemVisual.transform.localScale = defaultVisualScale == Vector3.zero ? Vector3.one : defaultVisualScale;
+        }
+
+        if (pickupCollider != null)
+            pickupCollider.enabled = HasValidItemData;
     }
 
     public void RequireCollectorToLeaveBeforePickup(Transform collector, float pickupRadius)
@@ -232,6 +253,7 @@ public sealed class WorldItem : MonoBehaviour
         }
 
         bool added = collector != null && inventory != null && inventory.TryAddItem(itemData);
+        activePickupRoutine = null;
         completed?.Invoke(this, added);
 
         if (added)

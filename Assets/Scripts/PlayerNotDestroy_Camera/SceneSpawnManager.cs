@@ -4,12 +4,23 @@ public class SceneSpawnManager : MonoBehaviour
 {
     private void Start()
     {
-        // Tìm Player đã được mang từ Scene 1 sang
-        GameObject player = GameObject.FindGameObjectWithTag("Player");
-        if (player != null)
+        PlacePlayerAtSpawn();
+    }
+
+    public void PlacePlayerAtSpawn()
+    {
+        Player player = Player.Instance;
+        if (player == null)
         {
-            // Đưa Player về vị trí SpawnPoint này
-            player.transform.position = transform.position;
+            GameObject taggedPlayer = GameObject.FindGameObjectWithTag("Player");
+            if (taggedPlayer != null)
+                player = taggedPlayer.GetComponent<Player>();
         }
+
+        if (player == null)
+            return;
+
+        player.transform.SetPositionAndRotation(transform.position, transform.rotation);
+        player.SetVelocity(Vector2.zero);
     }
 }

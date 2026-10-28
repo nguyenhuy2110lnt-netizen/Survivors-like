@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "newEnemyData", menuName = "Data/Enemy Data")]
@@ -16,4 +17,16 @@ public class EnemyData : ScriptableObject
     [Header("Visuals")]
     public bool isSpriteFacingRight = false;
     public GameObject destroyEffect;
+
+    [Header("Material Drops")]
+    [Tooltip("One entry is chosen at random for each enemy death. Configure the current two material types here.")]
+    public ToolData[] dropItemTypes = Array.Empty<ToolData>();
+    [Min(1)] public int minimumDropCount = 1;
+    [Min(1)] public int maximumDropCount = 1;
+
+    private void OnValidate()
+    {
+        minimumDropCount = Mathf.Max(1, minimumDropCount);
+        maximumDropCount = Mathf.Max(minimumDropCount, maximumDropCount);
+    }
 }

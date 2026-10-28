@@ -62,8 +62,12 @@ public sealed class ItemDropController : MonoBehaviour
     {
         ResolvePlayerReference();
         worldItem = null;
-        if (SceneManager.GetActiveScene().name != "Famer" || item == null || player == null ||
-            waterTilemap == null || !item.CanBeDropped)
+        string activeSceneName = SceneManager.GetActiveScene().name;
+        bool isFarmScene = activeSceneName == "Famer";
+        bool isGameplayScene = activeSceneName == "GamePlay";
+        PlayerHealth health = player != null ? player.GetComponent<PlayerHealth>() : null;
+        if ((!isFarmScene && !isGameplayScene) || item == null || player == null ||
+            (isFarmScene && waterTilemap == null) || !item.CanBeDropped || (health != null && health.IsDead))
             return false;
 
         Vector2 facing = player.InputHandler != null ? player.InputHandler.FacingDirection : Vector2.down;
@@ -74,7 +78,10 @@ public sealed class ItemDropController : MonoBehaviour
         if (debugLogging)
             Debug.Log($"[ItemDrop] Searching for a valid landing position for {item.ItemName}.", this);
 
-        if (!TryFindSafeLandingPosition(facing, out Vector2 landingPosition))
+        bool hasSafeLanding = isFarmScene
+            ? TryFindSafeLandingPosition(facing, out Vector2 landingPosition)
+            : TryFindSafeGameplayLandingPosition(facing, out landingPosition);
+        if (!hasSafeLanding)
         {
             if (debugLogging)
             {
@@ -109,6 +116,9 @@ public sealed class ItemDropController : MonoBehaviour
 
             worldItem.PlayDropAnimation(player.transform.position, throwDuration, throwArcHeight,
                 landingBounceCount, landingBounceHeight, landingBounceDuration);
+            ItemPickupController pickup = player.GetComponent<ItemPickupController>();
+            float pickupRadius = pickup != null ? pickup.PickupDetectionRadius : 1f;
+            worldItem.RequireCollectorToLeaveBeforePickup(player.transform, pickupRadius);
             if (debugLogging)
                 Debug.Log($"[ItemDrop] WorldItem spawned at {landingPosition} with {item.ItemName}.", instance);
             return true;
@@ -269,6 +279,52 @@ public sealed class ItemDropController : MonoBehaviour
         }
 
         return false;
+    }
+
+    private bool TryFindSafeGameplayLandingPosition(Vector2 facing, out Vector2 safePosition)
+    {
+        safePosition = default;
+        if (player == null)
+            return false;
+
+        lastBlockingCollider = null;
+        lastRejectedOutsideMapBounds = false;
+        Vector2 origin = player.transform.position;
+        Vector2 lateral = new Vector2(-facing.y, facing.x);
+        int steps = Mathf.Max(1, safeLocationSearchSteps);
+        for (int ring = 0; ring < steps; ring++)
+        {
+            float distance = Mathf.Max(0.35f, throwDistance * (1f - 0.18f * ring));
+            for (int side = -2; side <= 2; side++)
+            {
+                Vector2 candidate = origin + facing * distance + lateral * (side * 0.25f);
+                if (IsSafeGameplayLandingPosition(candidate))
+                {
+                    safePosition = candidate;
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private bool IsSafeGameplayLandingPosition(Vector2 position)
+    {
+        overlapBuffer.Clear();
+        Physics2D.OverlapCircle(position, obstacleCheckRadius, blockingFilter, overlapBuffer);
+        for (int i = 0; i < overlapBuffer.Count; i++)
+        {
+            Collider2D hit = overlapBuffer[i];
+            if (hit == null || !hit.enabled || hit.isTrigger || hit == playerCollider ||
+                hit.attachedRigidbody == player.RB || hit.GetComponentInParent<WorldItem>() != null)
+                continue;
+
+            lastBlockingCollider ??= hit;
+            return false;
+        }
+
+        return true;
     }
 
     private bool IsSafeLandingPosition(Vector2 position)

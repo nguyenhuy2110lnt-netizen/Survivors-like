@@ -1,11 +1,8 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 public class GameOverUI : MonoBehaviour
 {
-    private const string FarmSceneName = "Famer";
-
     [SerializeField] private GameObject gameOverPanel;
     [SerializeField] private Button returnToFarmButton;
 
@@ -105,10 +102,22 @@ public class GameOverUI : MonoBehaviour
             returnToFarmButton.interactable = false;
 
         Time.timeScale = 1f;
+        SceneTransitionFlow.ReturnToFarm(HandleFarmTransitionCompleted);
+    }
 
-        if (playerHealth != null)
-            playerHealth.RestoreAfterReturningToFarm();
+    private void HandleFarmTransitionCompleted(bool succeeded)
+    {
+        if (!succeeded)
+        {
+            isReturningToFarm = false;
+            if (returnToFarmButton != null)
+                returnToFarmButton.interactable = true;
+            Debug.LogError("Could not return to the Famer scene.", this);
+            return;
+        }
 
-        SceneManager.LoadScene(FarmSceneName);
+        Player player = Player.Instance;
+        PlayerHealth health = player != null ? player.GetComponent<PlayerHealth>() : playerHealth;
+        health?.RestoreAfterReturningToFarm();
     }
 }

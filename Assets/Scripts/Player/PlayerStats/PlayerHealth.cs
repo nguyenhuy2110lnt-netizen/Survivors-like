@@ -29,6 +29,7 @@ public class PlayerHealth : MonoBehaviour
         maxHealth = playerData.maxHealth;
         currentHealth = maxHealth;
         IsDead = false;
+        ToolHotbarManager.SetAllInteractionLocked(false);
     }
 
     public float GetMaxHealth()
@@ -92,11 +93,16 @@ public class PlayerHealth : MonoBehaviour
 
     private void StopPlayerGameplay()
     {
+        ToolHotbarManager.SetAllInteractionLocked(true);
+
         Player player = GetComponent<Player>();
         if (player != null)
         {
             player.SetVelocity(Vector2.zero);
             player.InputHandler?.SetMovementSuppressed(true);
+
+            PlayerUpgradeStats upgrades = player.GetComponent<PlayerUpgradeStats>();
+            upgrades?.ClearTemporaryBuffs();
 
             MonoBehaviour[] gameplayComponents = player.GetComponentsInChildren<MonoBehaviour>(true);
             for (int i = 0; i < gameplayComponents.Length; i++)

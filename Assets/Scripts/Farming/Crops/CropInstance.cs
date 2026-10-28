@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 [DisallowMultipleComponent]
 public sealed class CropInstance : MonoBehaviour
@@ -10,6 +11,7 @@ public sealed class CropInstance : MonoBehaviour
     private CropManager owner;
     private Vector3Int plantedCell;
     private float plantedAt;
+    private float growthPausedAt = -1f;
     private int currentGrowthStage = -1;
     private bool initialized;
     private bool harvested;
@@ -18,7 +20,7 @@ public sealed class CropInstance : MonoBehaviour
     public Vector3Int PlantedCell => plantedCell;
     public int CurrentGrowthStage => currentGrowthStage;
     public bool IsReadyToHarvest => initialized && !harvested && cropData != null &&
-                                    Time.time - plantedAt >= cropData.TotalGrowthDuration;
+                                    GetGrowthTime() - plantedAt >= cropData.TotalGrowthDuration;
     public bool IsHarvested => harvested;
 
     private void Awake()
@@ -26,12 +28,22 @@ public sealed class CropInstance : MonoBehaviour
         CacheReferences();
     }
 
+    private void OnEnable()
+    {
+        SceneManager.activeSceneChanged += HandleActiveSceneChanged;
+    }
+
+    private void OnDisable()
+    {
+        SceneManager.activeSceneChanged -= HandleActiveSceneChanged;
+    }
+
     private void Update()
     {
-        if (!initialized || harvested || cropData == null)
+        if (!initialized || harvested || cropData == null || growthPausedAt >= 0f)
             return;
 
-        float elapsed = Mathf.Max(0f, Time.time - plantedAt);
+        float elapsed = Mathf.Max(0f, GetGrowthTime() - plantedAt);
         float duration = cropData.TotalGrowthDuration;
 
         // Use stages 1, 2, and 3 during growth; the mature sprite is shown only
@@ -52,6 +64,7 @@ public sealed class CropInstance : MonoBehaviour
         plantedCell = cell;
         owner = cropManager;
         plantedAt = Time.time;
+        growthPausedAt = SceneManager.GetActiveScene().name == "Famer" ? -1f : Time.time;
         initialized = true;
         harvested = false;
         SetGrowthStage(0);
@@ -71,6 +84,44 @@ public sealed class CropInstance : MonoBehaviour
     {
         if (owner != null)
             owner.NotifyCropDestroyed(this);
+    }
+
+    private void HandleActiveSceneChanged(Scene previousScene, Scene activeScene)
+    {
+        if (!initialized || harvested || gameObject.scene.name != "Famer")
+            return;
+
+        if (activeScene.name == "Famer")
+        {
+            if (growthPausedAt < 0f)
+                return;
+
+            plantedAt += Mathf.Max(0f, Time.time - growthPausedAt);
+            growthPausedAt = -1f;
+            UpdateGrowthStage();
+            return;
+        }
+
+        if (growthPausedAt < 0f)
+            growthPausedAt = Time.time;
+    }
+
+    private float GetGrowthTime()
+    {
+        return growthPausedAt >= 0f ? growthPausedAt : Time.time;
+    }
+
+    private void UpdateGrowthStage()
+    {
+        if (!initialized || harvested || cropData == null)
+            return;
+
+        float elapsed = Mathf.Max(0f, GetGrowthTime() - plantedAt);
+        float duration = cropData.TotalGrowthDuration;
+        int stage = elapsed >= duration
+            ? 3
+            : Mathf.Min(2, Mathf.FloorToInt((elapsed / duration) * 4f));
+        SetGrowthStage(stage);
     }
 
     private void SetGrowthStage(int stage)

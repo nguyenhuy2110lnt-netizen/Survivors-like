@@ -650,10 +650,10 @@ PrefabInstance:
     - target: {fileID: 3527305874639657821, guid: 415f6effc46657741abc1a851e9f5861, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: -6987332668960274312, guid: 1d41244844fa4424684777d9e2b1a324, type: 3}
+      objectReference: {fileID: 0}
     - target: {fileID: 3527305874639657821, guid: 415f6effc46657741abc1a851e9f5861, type: 3}
       propertyPath: m_Enabled
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5649001056279314029, guid: 415f6effc46657741abc1a851e9f5861, type: 3}
       propertyPath: m_AnchorMax.y
@@ -694,7 +694,7 @@ PrefabInstance:
     - target: {fileID: 8717858766098568286, guid: 415f6effc46657741abc1a851e9f5861, type: 3}
       propertyPath: editModePreviewData
       value: 
-      objectReference: {fileID: 11400000, guid: b81cfba29e1a46c7ab140253882ba3bf, type: 2}
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1322,7 +1322,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 85621bfa5ea190843bcf7d4addf91220, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraFollow2D
 --- !u!224 &415290289 stripped
 RectTransform:
@@ -17429,10 +17429,10 @@ PrefabInstance:
     - target: {fileID: 3527305874639657821, guid: 415f6effc46657741abc1a851e9f5861, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 5827638716017627413, guid: 1d41244844fa4424684777d9e2b1a324, type: 3}
+      objectReference: {fileID: 0}
     - target: {fileID: 3527305874639657821, guid: 415f6effc46657741abc1a851e9f5861, type: 3}
       propertyPath: m_Enabled
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5649001056279314029, guid: 415f6effc46657741abc1a851e9f5861, type: 3}
       propertyPath: m_AnchorMax.y
@@ -17473,7 +17473,7 @@ PrefabInstance:
     - target: {fileID: 8717858766098568286, guid: 415f6effc46657741abc1a851e9f5861, type: 3}
       propertyPath: editModePreviewData
       value: 
-      objectReference: {fileID: 11400000, guid: d619e21a8f384d458be86600a85ee433, type: 2}
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -17620,10 +17620,10 @@ PrefabInstance:
     - target: {fileID: 3527305874639657821, guid: 415f6effc46657741abc1a851e9f5861, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: -7773870562576252253, guid: 1d41244844fa4424684777d9e2b1a324, type: 3}
+      objectReference: {fileID: 0}
     - target: {fileID: 3527305874639657821, guid: 415f6effc46657741abc1a851e9f5861, type: 3}
       propertyPath: m_Enabled
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5649001056279314029, guid: 415f6effc46657741abc1a851e9f5861, type: 3}
       propertyPath: m_AnchorMax.y
@@ -17664,7 +17664,7 @@ PrefabInstance:
     - target: {fileID: 8717858766098568286, guid: 415f6effc46657741abc1a851e9f5861, type: 3}
       propertyPath: editModePreviewData
       value: 
-      objectReference: {fileID: 11400000, guid: e2a530b93c9843cc8a4fc4d657a39699, type: 2}
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -52611,7 +52611,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &1472147625
 RectTransform:
   m_ObjectHideFlags: 0
@@ -52693,6 +52693,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b2c250cfaa1e435bb245dba0de5909b8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ToolHotbarManager
+  hotbarRole: 1
   slots:
   - {fileID: 1007078336}
   - {fileID: 377367900}
@@ -54340,6 +54341,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b2c250cfaa1e435bb245dba0de5909b8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ToolHotbarManager
+  hotbarRole: 0
   slots:
   - {fileID: 880000000000002001}
   - {fileID: 415290290}

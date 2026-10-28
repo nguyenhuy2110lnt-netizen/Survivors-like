@@ -25,7 +25,7 @@ public class Player : MonoBehaviour
 
             PlayerUpgradeStats upgrades = GetComponent<PlayerUpgradeStats>();
             return Data.movementVelocity *
-                (upgrades == null ? 1f : upgrades.MovementSpeedMultiplier);
+                (upgrades == null ? 1f : upgrades.MovementSpeedMultiplier * upgrades.TemporaryMovementSpeedMultiplier);
         }
     }
 

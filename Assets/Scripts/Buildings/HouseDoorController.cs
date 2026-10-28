@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 [DisallowMultipleComponent]
 public sealed class HouseDoorController : MonoBehaviour
@@ -53,6 +54,7 @@ public sealed class HouseDoorController : MonoBehaviour
     private void OnEnable()
     {
         activeDoors.Add(this);
+        SceneManager.activeSceneChanged += HandleActiveSceneChanged;
     }
 
     public void Configure(
@@ -111,7 +113,17 @@ public sealed class HouseDoorController : MonoBehaviour
         // result array every frame while keeping prompt state in sync.
         foreach (HouseDoorController door in activeDoors)
         {
-            if (door == null || door.interactionPrompt == null)
+            if (door == null)
+                continue;
+
+            if (door.gameObject.scene != SceneManager.GetActiveScene())
+            {
+                if (door.interactionPrompt != null)
+                    door.interactionPrompt.SetPrompt(false, door.isOpen);
+                continue;
+            }
+
+            if (door.interactionPrompt == null)
                 continue;
 
             bool promptOpenState = door.animationRoutine != null
@@ -277,7 +289,8 @@ public sealed class HouseDoorController : MonoBehaviour
         float nearestDistanceSquared = float.PositiveInfinity;
         foreach (HouseDoorController door in activeDoors)
         {
-            if (door == null || !door.CanInteract(candidatePlayer, out float distanceSquared))
+            if (door == null || door.gameObject.scene != SceneManager.GetActiveScene() ||
+                !door.CanInteract(candidatePlayer, out float distanceSquared))
                 continue;
 
             if (distanceSquared < nearestDistanceSquared)
@@ -324,8 +337,18 @@ public sealed class HouseDoorController : MonoBehaviour
 
     private void OnDisable()
     {
+        SceneManager.activeSceneChanged -= HandleActiveSceneChanged;
         activeDoors.Remove(this);
         PrepareForRemoval();
+    }
+
+    private void HandleActiveSceneChanged(Scene previousScene, Scene activeScene)
+    {
+        if (gameObject.scene == activeScene)
+            return;
+
+        doorwayPlayers.Clear();
+        interactionPrompt?.SetPrompt(false, isOpen);
     }
 
     private void StopDoorAnimation()

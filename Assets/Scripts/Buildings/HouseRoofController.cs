@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 [DisallowMultipleComponent]
 public sealed class HouseRoofController : MonoBehaviour
@@ -25,6 +26,11 @@ public sealed class HouseRoofController : MonoBehaviour
     {
         CacheRenderers();
         ApplyAlpha(outsideRoofAlpha);
+    }
+
+    private void OnEnable()
+    {
+        SceneManager.activeSceneChanged += HandleActiveSceneChanged;
     }
 
     public void Configure(Vector3Int roofCell, SpriteRenderer roofRenderer, BoxCollider2D trigger)
@@ -88,6 +94,23 @@ public sealed class HouseRoofController : MonoBehaviour
 
     private void OnDisable()
     {
+        SceneManager.activeSceneChanged -= HandleActiveSceneChanged;
+        if (fadeRoutine != null)
+        {
+            StopCoroutine(fadeRoutine);
+            fadeRoutine = null;
+        }
+
+        playerColliders.Clear();
+        currentPlayer = null;
+        ApplyAlpha(outsideRoofAlpha);
+    }
+
+    private void HandleActiveSceneChanged(Scene previousScene, Scene activeScene)
+    {
+        if (gameObject.scene == activeScene)
+            return;
+
         if (fadeRoutine != null)
         {
             StopCoroutine(fadeRoutine);

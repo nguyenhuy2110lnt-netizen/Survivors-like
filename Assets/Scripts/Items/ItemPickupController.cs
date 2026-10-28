@@ -26,13 +26,8 @@ public sealed class ItemPickupController : MonoBehaviour
 
     private void OnEnable()
     {
-        if (SceneManager.GetActiveScene().name != "Famer")
-        {
-            enabled = false;
-            return;
-        }
-
         SceneManager.sceneLoaded += HandleSceneLoaded;
+        SceneManager.activeSceneChanged += HandleActiveSceneChanged;
         ResolvePlayerReference();
 
         if (inventory != null)
@@ -46,6 +41,7 @@ public sealed class ItemPickupController : MonoBehaviour
     private void OnDisable()
     {
         SceneManager.sceneLoaded -= HandleSceneLoaded;
+        SceneManager.activeSceneChanged -= HandleActiveSceneChanged;
 
         if (inventory != null)
             inventory.InventoryChanged -= OnInventoryChanged;
@@ -56,7 +52,16 @@ public sealed class ItemPickupController : MonoBehaviour
         if (player == null)
             ResolvePlayerReference();
 
-        if (SceneManager.GetActiveScene().name != "Famer" || player == null || inventory == null ||
+        if (player == null || player != Player.Instance)
+            ResolvePlayerReference();
+
+        string sceneName = SceneManager.GetActiveScene().name;
+        bool isGameplayScene = sceneName == "GamePlay";
+        bool correctHotbar = inventory != null &&
+            ((isGameplayScene && inventory.Role == ToolHotbarManager.HotbarRole.Gameplay) ||
+             (!isGameplayScene && sceneName == "Famer" && inventory.Role == ToolHotbarManager.HotbarRole.Farm));
+        PlayerHealth health = player != null ? player.GetComponent<PlayerHealth>() : null;
+        if (!correctHotbar || player == null || inventory == null || (health != null && health.IsDead) ||
             Time.time < nextOverlapCheck)
             return;
 
@@ -68,6 +73,9 @@ public sealed class ItemPickupController : MonoBehaviour
         {
             Collider2D hit = overlapBuffer[i];
             if (hit == null)
+                continue;
+
+            if (hit.gameObject.scene != SceneManager.GetActiveScene())
                 continue;
 
             WorldItem item = hit.GetComponentInParent<WorldItem>();
@@ -124,8 +132,26 @@ public sealed class ItemPickupController : MonoBehaviour
 
     private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name != "Famer")
-            return;
+        ResolvePlayerReference();
+        nextOverlapCheck = 0f;
+    }
+
+    private void HandleActiveSceneChanged(Scene previousScene, Scene activeScene)
+    {
+        bool controllerMatches = inventory != null &&
+            ((activeScene.name == "Famer" && inventory.Role == ToolHotbarManager.HotbarRole.Farm) ||
+             (activeScene.name == "GamePlay" && inventory.Role == ToolHotbarManager.HotbarRole.Gameplay));
+
+        if (!controllerMatches)
+        {
+            foreach (WorldItem item in activePickups)
+            {
+                if (item != null)
+                    item.CancelPickup();
+            }
+            activePickups.Clear();
+            pendingPickupCounts.Clear();
+        }
 
         ResolvePlayerReference();
         nextOverlapCheck = 0f;
@@ -135,6 +161,16 @@ public sealed class ItemPickupController : MonoBehaviour
     {
         if (Player.Instance != null)
             player = Player.Instance;
+
+        if (inventory != null)
+            return;
+
+        ToolHotbarManager.HotbarRole role = SceneManager.GetActiveScene().name == "GamePlay"
+            ? ToolHotbarManager.HotbarRole.Gameplay
+            : ToolHotbarManager.HotbarRole.Farm;
+        inventory = role == ToolHotbarManager.HotbarRole.Gameplay
+            ? ToolHotbarManager.GameplayInstance
+            : ToolHotbarManager.FarmInstance;
     }
 
     private void OnDrawGizmosSelected()

@@ -17,8 +17,11 @@ MonoBehaviour:
   description: Harvested Crop 02.
   icon: {fileID: -8046388129001153825, guid: ae0ed70a9944c704d9f1cceedd999f32, type: 3}
   worldSprite: {fileID: -8046388129001153825, guid: ae0ed70a9944c704d9f1cceedd999f32, type: 3}
-  category: 1
+  category: 2
   isStackable: 1
   maximumStackSize: 99
   canBeDropped: 1
   worldDropPrefab: {fileID: 100000, guid: 7272bce76e1b45228943a8e7aa539254, type: 3}
+  temporaryBuffStat: 1
+  temporaryBuffPercent: 0.2
+  temporaryBuffDuration: 10
