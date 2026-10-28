@@ -410,19 +410,24 @@ MonoBehaviour:
   - enemyPrefab: {fileID: 7798373644807426455, guid: a6926e2ad07cbd94189b1e5590b9d22c, type: 3}
     spawnTimer: 0
     spawnInterval: 1
-    enemiesPerWave: 2
+    enemiesPerWave: 5
     spawnedEnemyCount: 0
   - enemyPrefab: {fileID: 5986859621055210246, guid: 5250a98f56b48024291b68cfe0d92cc5, type: 3}
     spawnTimer: 0
     spawnInterval: 1
-    enemiesPerWave: 2
+    enemiesPerWave: 5
     spawnedEnemyCount: 0
   - enemyPrefab: {fileID: 5729063707294993351, guid: 5ae8c0cc3f1080c4080e3851c5e26321, type: 3}
     spawnTimer: 0
     spawnInterval: 1
-    enemiesPerWave: 2
+    enemiesPerWave: 5
     spawnedEnemyCount: 0
   - enemyPrefab: {fileID: 7529610667596822937, guid: 01f1c1866868a3e4fa738fa5a66707ee, type: 3}
+    spawnTimer: 0
+    spawnInterval: 1
+    enemiesPerWave: 5
+    spawnedEnemyCount: 0
+  - enemyPrefab: {fileID: 5518936539031963669, guid: e1e572b1092df764f9d3c5cd13fecb58, type: 3}
     spawnTimer: 0
     spawnInterval: 1
     enemiesPerWave: 2
@@ -56158,20 +56163,6 @@ MonoBehaviour:
   chooseText: {fileID: 130532657}
   upgradePool: []
   choicesPerLevel: 3
---- !u!114 &909090909090900909
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1446172496}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0b2452661401470fab94f2bd8bec1f30, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GameOverUI
-  gameOverPanel: {fileID: 1587502964}
-  returnToFarmButton: {fileID: 1624454106}
 --- !u!1 &1461188404
 GameObject:
   m_ObjectHideFlags: 0
@@ -58237,6 +58228,20 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 3028139452737693544, guid: 44d87c9740653f3499336ab457b56102, type: 3}
   m_PrefabInstance: {fileID: 2062371239}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &909090909090900909
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1446172496}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0b2452661401470fab94f2bd8bec1f30, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameOverUI
+  gameOverPanel: {fileID: 1587502964}
+  returnToFarmButton: {fileID: 1624454106}
 --- !u!1001 &2783539830645500149
 PrefabInstance:
   m_ObjectHideFlags: 0

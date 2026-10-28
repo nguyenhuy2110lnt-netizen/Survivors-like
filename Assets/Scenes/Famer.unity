@@ -54357,8 +54357,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d619e21a8f384d458be86600a85ee433, type: 2}
   - {fileID: 11400000, guid: e1b98495a19b40ddb330cc257615ae82, type: 2}
   - {fileID: 11400000, guid: 89596940ff08424383a1cccebe8b4981, type: 2}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 5da7eb254a9747e6b9997426f6fbd88d, type: 2}
+  - {fileID: 11400000, guid: f2b2c355e6174da997966601ffac503e, type: 2}
   - {fileID: 0}
   registeredItems:
   - {fileID: 11400000, guid: b81cfba29e1a46c7ab140253882ba3bf, type: 2}

@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 985076020545380359}
   - component: {fileID: 6492572990931626845}
   - component: {fileID: 2501376339624602638}
+  - component: {fileID: 5228790657316023241}
   m_Layer: 7
   m_Name: Boss_Mewtwo
   m_TagString: Enemy
@@ -82,7 +83,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 1442780701
-  m_SortingLayer: 2
+  m_SortingLayer: 3
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_Sprite: {fileID: -4272194740588454326, guid: 8618f64d6fe45684b939994350f67297, type: 3}
@@ -191,8 +192,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 32f55cf5b75678242b036e7689e593ac, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   spriteRenderer: {fileID: 6263686238672229274}
   rb: {fileID: 6492572990931626845}
   enemyData: {fileID: 11400000, guid: a5b5d0059c4c4a12b4c9d9a0f0e10105, type: 2}
+--- !u!114 &5228790657316023241
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5518936539031963669}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2689e9093ab9b574298bf1d9827063ec, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyHealth
+  enemyData: {fileID: 11400000, guid: a5b5d0059c4c4a12b4c9d9a0f0e10105, type: 2}
+  damageTextPrefab: {fileID: 6820649195573002930, guid: 2663c465fabdc41409f51c2279df1e48, type: 3}

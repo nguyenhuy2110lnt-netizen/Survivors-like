@@ -3,7 +3,7 @@ using UnityEngine.SceneManagement;
 
 public class EnemyHealth : MonoBehaviour
 {
-    private const float MaterialDropLifetimeSeconds = 60f;
+    private const float EnemyDropLifetimeSeconds = 60f;
 
     [SerializeField] private EnemyData enemyData;
 
@@ -93,7 +93,7 @@ public class EnemyHealth : MonoBehaviour
             return;
 
         isDead = true;
-        DropMaterials();
+        DropItems();
 
         if (Player.Instance != null)
         {
@@ -105,7 +105,7 @@ public class EnemyHealth : MonoBehaviour
         Die();
     }
 
-    private void DropMaterials()
+    private void DropItems()
     {
         if (SceneManager.GetActiveScene().name != "GamePlay" || enemyData == null ||
             enemyData.dropItemTypes == null || enemyData.dropItemTypes.Length == 0)
@@ -115,7 +115,7 @@ public class EnemyHealth : MonoBehaviour
         for (int i = 0; i < enemyData.dropItemTypes.Length; i++)
         {
             ToolData item = enemyData.dropItemTypes[i];
-            if (item != null && item.Category == ToolCategory.Material && item.WorldDropPrefab != null)
+            if (IsValidEnemyDrop(item))
                 validCount++;
         }
 
@@ -132,7 +132,7 @@ public class EnemyHealth : MonoBehaviour
         for (int i = 0; i < enemyData.dropItemTypes.Length; i++)
         {
             ToolData item = enemyData.dropItemTypes[i];
-            if (item == null || item.Category != ToolCategory.Material || item.WorldDropPrefab == null)
+            if (!IsValidEnemyDrop(item))
                 continue;
 
             if (selectedIndex-- == 0)
@@ -149,16 +149,29 @@ public class EnemyHealth : MonoBehaviour
         int maximum = Mathf.Max(minimum, enemyData.maximumDropCount);
         int dropCount = Random.Range(minimum, maximum + 1);
         for (int i = 0; i < dropCount; i++)
-            SpawnMaterialDrop(selectedItem, i, dropCount);
+            SpawnItemDrop(selectedItem, i, dropCount);
     }
 
-    private void SpawnMaterialDrop(ToolData item, int index, int totalCount)
+    private static bool IsValidEnemyDrop(ToolData item)
+    {
+        // EnemyData is the drop allowlist. Materials, consumables, and farming
+        // seeds can all use the shared WorldItem flow.
+        return item != null &&
+               (item.Category == ToolCategory.Material || item.Category == ToolCategory.Consumable ||
+                item.Category == ToolCategory.Seed) &&
+               !string.IsNullOrWhiteSpace(item.ItemId) &&
+               !string.IsNullOrWhiteSpace(item.ItemName) &&
+               item.WorldSprite != null &&
+               item.WorldDropPrefab != null;
+    }
+
+    private void SpawnItemDrop(ToolData item, int index, int totalCount)
     {
         Vector2 origin = transform.position;
         Vector2 landingPosition = FindDropPosition(origin, index, totalCount);
         GameObject drop = Instantiate(item.WorldDropPrefab, landingPosition, Quaternion.identity);
         if (drop == null || !drop.TryGetComponent(out WorldItem worldItem) ||
-            !worldItem.Initialize(item, 0.25f, MaterialDropLifetimeSeconds))
+            !worldItem.Initialize(item, 0.25f, EnemyDropLifetimeSeconds))
         {
             if (drop != null)
                 Destroy(drop);

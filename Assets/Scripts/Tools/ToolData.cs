@@ -5,7 +5,8 @@ public enum ToolCategory
     Tool,
     Material,
     Consumable,
-    Miscellaneous
+    Miscellaneous,
+    Seed
 }
 
 public enum TemporaryBuffStat

@@ -17,7 +17,7 @@ MonoBehaviour:
   description: Plant on tilled farm soil to grow Crop 02.
   icon: {fileID: 2018227706277626003, guid: ae0ed70a9944c704d9f1cceedd999f32, type: 3}
   worldSprite: {fileID: 2018227706277626003, guid: ae0ed70a9944c704d9f1cceedd999f32, type: 3}
-  category: 2
+  category: 4
   isStackable: 1
   maximumStackSize: 99
   canBeDropped: 1

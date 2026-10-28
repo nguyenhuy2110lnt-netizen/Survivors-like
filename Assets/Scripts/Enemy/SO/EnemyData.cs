@@ -18,10 +18,10 @@ public class EnemyData : ScriptableObject
     public bool isSpriteFacingRight = false;
     public GameObject destroyEffect;
 
-    [Header("Material Drops")]
-    [Tooltip("Percentage chance that this enemy drops materials when it dies.")]
+    [Header("Item Drops")]
+    [Tooltip("Percentage chance that this enemy drops one configured item type when it dies.")]
     [Range(0f, 100f)] public float dropChance = 30f;
-    [Tooltip("After the drop chance succeeds, one valid entry is chosen at random. Configure the current material types here.")]
+    [Tooltip("After the drop chance succeeds, one valid Material, Consumable, or Seed entry is chosen at random.")]
     public ToolData[] dropItemTypes = Array.Empty<ToolData>();
     [Min(1)] public int minimumDropCount = 1;
     [Min(1)] public int maximumDropCount = 1;

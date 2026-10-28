@@ -752,7 +752,11 @@ public sealed class ToolHotbarManager : MonoBehaviour
         if (item == null)
             return false;
 
-        return role == HotbarRole.Farm || item.Category == ToolCategory.Material || item.HasTemporaryStatBuff;
+        // Seeds can be picked up into the Gameplay hotbar as enemy world drops.
+        // Farm-to-Gameplay slot transfers remain restricted separately by
+        // CanMoveItem to temporary-buff consumables.
+        return role == HotbarRole.Farm || item.Category == ToolCategory.Material ||
+               item.Category == ToolCategory.Seed || item.HasTemporaryStatBuff;
     }
 
     private static void RefreshAllSlotVisuals(ToolHotbarManager manager)
