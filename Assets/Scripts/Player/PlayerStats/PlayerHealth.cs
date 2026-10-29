@@ -113,6 +113,33 @@ public class PlayerHealth : MonoBehaviour
             playerInput.ActivateInput();
     }
 
+    public void ResetForNewRun()
+    {
+        if (playerData == null)
+        {
+            Debug.LogError("PlayerHealth cannot reset without PlayerData.", this);
+            return;
+        }
+
+        maxHealth = playerData.maxHealth;
+        currentHealth = maxHealth;
+        IsDead = false;
+        ToolHotbarManager.SetAllInteractionLocked(false);
+
+        Player player = GetComponent<Player>();
+        if (player != null)
+        {
+            player.SetVelocity(Vector2.zero);
+            player.InputHandler?.SetMovementSuppressed(false);
+        }
+
+        PlayerInput playerInput = GetComponent<PlayerInput>();
+        if (playerInput != null)
+            playerInput.ActivateInput();
+
+        HealthChanged?.Invoke();
+    }
+
     private void StopPlayerGameplay()
     {
         ToolHotbarManager.SetAllInteractionLocked(true);

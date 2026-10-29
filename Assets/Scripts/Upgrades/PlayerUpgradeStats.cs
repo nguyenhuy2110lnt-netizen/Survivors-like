@@ -156,6 +156,68 @@ public class PlayerUpgradeStats : MonoBehaviour
         RecalculateTemporaryBuffs();
     }
 
+    public void ResetForNewRun()
+    {
+        AreaDamageMultiplier = 1f;
+        AreaSizeMultiplier = 1f;
+        AreaDamageIntervalMultiplier = 1f;
+        AreaDurationMultiplier = 1f;
+
+        BallDamageMultiplier = 1f;
+        BallCountBonus = 0;
+        BallMaxHitsBonus = 0;
+        BallSpeedMultiplier = 1f;
+        BallSizeMultiplier = 1f;
+        BallCooldownMultiplier = 1f;
+
+        BloodDamageMultiplier = 1f;
+        BloodRadiusMultiplier = 1f;
+        BloodPullMultiplier = 1f;
+        BloodDurationBonus = 0f;
+        BloodCooldownMultiplier = 1f;
+        BloodDamageIntervalMultiplier = 1f;
+
+        BloodAreaDamageMultiplier = 1f;
+        BloodAreaRadiusMultiplier = 1f;
+        BloodAreaDurationBonus = 0f;
+        BloodAreaCooldownMultiplier = 1f;
+        BloodAreaDamageIntervalMultiplier = 1f;
+        BloodAreaSlowBonus = 0f;
+        BloodAreaCountBonus = 0;
+
+        LightningDamageMultiplier = 1f;
+        LightningCooldownMultiplier = 1f;
+        LightningChainDelayMultiplier = 1f;
+        LightningRangeMultiplier = 1f;
+        LightningTargetBonus = 0;
+
+        Lightning2DamageMultiplier = 1f;
+        Lightning2RadiusMultiplier = 1f;
+        Lightning2CooldownMultiplier = 1f;
+        Lightning2StrikeIntervalMultiplier = 1f;
+        Lightning2RangeMultiplier = 1f;
+        Lightning2StrikeCountBonus = 0;
+
+        SwordDamageMultiplier = 1f;
+        SwordRangeMultiplier = 1f;
+        SwordCooldownMultiplier = 1f;
+        SwordAnimationSpeedMultiplier = 1f;
+        SwordArcBonus = 0f;
+        SwordKnockbackMultiplier = 1f;
+        SwordFinisherMultiplier = 1f;
+
+        MaxHealthBonus = 0f;
+        MovementSpeedMultiplier = 1f;
+        GlobalDamageMultiplier = 1f;
+        TemporaryAttackMultiplier = 1f;
+        TemporaryMovementSpeedMultiplier = 1f;
+
+        upgradeLevels.Clear();
+        activeTimedBuffs.Clear();
+        nextTimedBuffToken = 1;
+        StatsChanged?.Invoke();
+    }
+
     private void RecalculateTemporaryBuffs()
     {
         float attackMultiplier = 1f;

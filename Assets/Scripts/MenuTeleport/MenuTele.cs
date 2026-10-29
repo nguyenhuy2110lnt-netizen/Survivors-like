@@ -120,6 +120,13 @@ public static class SceneTransitionFlow
     private const string FarmSceneName = "Famer";
     private const string GameplaySceneName = "GamePlay";
 
+    private enum TransitionPhase
+    {
+        Idle,
+        EnteringGameplay,
+        ReturningToFarm
+    }
+
     private static readonly Dictionary<GameObject, bool> farmCanvasChildStates =
         new Dictionary<GameObject, bool>();
     private static readonly Dictionary<Renderer, bool> farmRendererStates =
@@ -131,14 +138,19 @@ public static class SceneTransitionFlow
     private static readonly Dictionary<Light2D, bool> farmLightStates =
         new Dictionary<Light2D, bool>();
     private static bool farmWorldStateCaptured;
-    private static bool transitionInProgress;
+    private static TransitionPhase transitionPhase;
+    private static bool farmReturnQueued;
+    private static Action<bool> queuedFarmReturnCompleted;
 
-    public static bool IsTransitionInProgress => transitionInProgress;
+    public static bool IsTransitionInProgress => transitionPhase != TransitionPhase.Idle;
 
     public static void EnterGameplay(string sceneName, Action<bool> completed)
     {
-        if (transitionInProgress)
+        if (transitionPhase != TransitionPhase.Idle)
+        {
+            completed?.Invoke(false);
             return;
+        }
 
         if (SceneManager.GetActiveScene().name != FarmSceneName || string.IsNullOrWhiteSpace(sceneName))
         {
@@ -146,7 +158,7 @@ public static class SceneTransitionFlow
             return;
         }
 
-        transitionInProgress = true;
+        transitionPhase = TransitionPhase.EnteringGameplay;
         SaveAndHideFarmUi();
         SetSceneCamerasEnabled(SceneManager.GetSceneByName(FarmSceneName), false);
 
@@ -160,11 +172,7 @@ public static class SceneTransitionFlow
         AsyncOperation load = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Additive);
         if (load == null)
         {
-            SetFarmWorldVisible(true);
-            RestoreFarmUi();
-            SetSceneCamerasEnabled(SceneManager.GetSceneByName(FarmSceneName), true);
-            transitionInProgress = false;
-            completed?.Invoke(false);
+            FailGameplayEntry(completed);
             return;
         }
 
@@ -173,11 +181,17 @@ public static class SceneTransitionFlow
             Scene loadedGameplay = SceneManager.GetSceneByName(sceneName);
             if (!loadedGameplay.isLoaded)
             {
-                SetFarmWorldVisible(true);
-                RestoreFarmUi();
-                SetSceneCamerasEnabled(SceneManager.GetSceneByName(FarmSceneName), true);
-                transitionInProgress = false;
-                completed?.Invoke(false);
+                FailGameplayEntry(completed);
+                return;
+            }
+
+            if (farmReturnQueued)
+            {
+                // The load cannot be canceled, but a queued Return must win:
+                // never activate or initialize this GamePlay scene.
+                transitionPhase = TransitionPhase.ReturningToFarm;
+                completed?.Invoke(true);
+                BeginQueuedFarmReturn();
                 return;
             }
 
@@ -187,12 +201,30 @@ public static class SceneTransitionFlow
 
     public static void ReturnToFarm(Action<bool> completed)
     {
-        if (transitionInProgress)
+        if (transitionPhase == TransitionPhase.ReturningToFarm)
             return;
 
-        transitionInProgress = true;
         Time.timeScale = 1f;
 
+        if (transitionPhase == TransitionPhase.EnteringGameplay)
+        {
+            // The Game Over button can be clicked while the additive load's
+            // completion callback is still pending. Keep the first request so
+            // that it wins over activating GamePlay when that callback runs.
+            if (!farmReturnQueued)
+            {
+                farmReturnQueued = true;
+                queuedFarmReturnCompleted = completed;
+            }
+            return;
+        }
+
+        transitionPhase = TransitionPhase.ReturningToFarm;
+        BeginFarmReturn(completed);
+    }
+
+    private static void BeginFarmReturn(Action<bool> completed)
+    {
         Scene farm = SceneManager.GetSceneByName(FarmSceneName);
         if (farm.isLoaded)
         {
@@ -203,7 +235,7 @@ public static class SceneTransitionFlow
         AsyncOperation load = SceneManager.LoadSceneAsync(FarmSceneName, LoadSceneMode.Additive);
         if (load == null)
         {
-            transitionInProgress = false;
+            transitionPhase = TransitionPhase.Idle;
             completed?.Invoke(false);
             return;
         }
@@ -213,7 +245,7 @@ public static class SceneTransitionFlow
             Scene loadedFarm = SceneManager.GetSceneByName(FarmSceneName);
             if (!loadedFarm.isLoaded)
             {
-                transitionInProgress = false;
+                transitionPhase = TransitionPhase.Idle;
                 completed?.Invoke(false);
                 return;
             }
@@ -224,30 +256,80 @@ public static class SceneTransitionFlow
 
     private static void ActivateGameplayScene(Scene gameplay, Action<bool> completed)
     {
+        if (farmReturnQueued)
+        {
+            transitionPhase = TransitionPhase.ReturningToFarm;
+            completed?.Invoke(true);
+            BeginQueuedFarmReturn();
+            return;
+        }
+
         if (!gameplay.IsValid() || !gameplay.isLoaded || !SceneManager.SetActiveScene(gameplay))
         {
             SetFarmWorldVisible(true);
             RestoreFarmUi();
             SetSceneCamerasEnabled(SceneManager.GetSceneByName(FarmSceneName), true);
-            transitionInProgress = false;
+            SetEventSystemsForActiveScene(SceneManager.GetSceneByName(FarmSceneName));
+            transitionPhase = TransitionPhase.Idle;
             completed?.Invoke(false);
+            BeginQueuedFarmReturn();
             return;
         }
 
         SetSceneCamerasEnabled(SceneManager.GetSceneByName(FarmSceneName), false);
         SetSceneCamerasEnabled(gameplay, true);
         SetEventSystemsForActiveScene(gameplay);
+        ResetPlayerForNewRun(gameplay);
         SetFarmWorldVisible(false);
         HideFarmUiExceptGameplayHotbar();
-        transitionInProgress = false;
+        transitionPhase = TransitionPhase.Idle;
         completed?.Invoke(true);
+        BeginQueuedFarmReturn();
+    }
+
+    private static void FailGameplayEntry(Action<bool> completed)
+    {
+        SetFarmWorldVisible(true);
+        RestoreFarmUi();
+        Scene farm = SceneManager.GetSceneByName(FarmSceneName);
+        SetSceneCamerasEnabled(farm, true);
+        SetEventSystemsForActiveScene(farm);
+        transitionPhase = TransitionPhase.Idle;
+        completed?.Invoke(false);
+        BeginQueuedFarmReturn();
+    }
+
+    private static void ResetPlayerForNewRun(Scene gameplay)
+    {
+        Player player = Player.Instance;
+        if (player == null)
+        {
+            Debug.LogError("Cannot reset the new GamePlay run because the persistent Player is missing.");
+        }
+        else
+        {
+            player.GetComponent<PlayerExperience>()?.ResetForNewRun();
+            player.GetComponent<PlayerUpgradeStats>()?.ResetForNewRun();
+            player.GetComponent<PlayerHealth>()?.ResetForNewRun();
+        }
+
+        if (!gameplay.IsValid() || !gameplay.isLoaded)
+            return;
+
+        GameObject[] roots = gameplay.GetRootGameObjects();
+        for (int i = 0; i < roots.Length; i++)
+        {
+            LevelUpManager[] managers = roots[i].GetComponentsInChildren<LevelUpManager>(true);
+            for (int j = 0; j < managers.Length; j++)
+                managers[j].ResetForNewRun();
+        }
     }
 
     private static void ActivateFarmScene(Scene farm, Action<bool> completed)
     {
         if (!farm.IsValid() || !farm.isLoaded || !SceneManager.SetActiveScene(farm))
         {
-            transitionInProgress = false;
+            transitionPhase = TransitionPhase.Idle;
             completed?.Invoke(false);
             return;
         }
@@ -279,8 +361,23 @@ public static class SceneTransitionFlow
     private static void CompleteFarmReturn(Action<bool> completed)
     {
         ToolHotbarManager.SetAllInteractionLocked(false);
-        transitionInProgress = false;
+        transitionPhase = TransitionPhase.Idle;
         completed?.Invoke(true);
+    }
+
+    private static void BeginQueuedFarmReturn()
+    {
+        if (!farmReturnQueued)
+            return;
+
+        Action<bool> completed = queuedFarmReturnCompleted;
+        farmReturnQueued = false;
+        queuedFarmReturnCompleted = null;
+        if (transitionPhase == TransitionPhase.Idle)
+            transitionPhase = TransitionPhase.ReturningToFarm;
+
+        if (transitionPhase == TransitionPhase.ReturningToFarm)
+            BeginFarmReturn(completed);
     }
 
     private static void SaveAndHideFarmUi()

@@ -219,6 +219,28 @@ public class LevelUpManager : MonoBehaviour
         }
     }
 
+    public void ResetForNewRun()
+    {
+        pendingLevelUps = 0;
+        isShowingChoices = false;
+        Time.timeScale = 1f;
+
+        if (levelUpPanel != null)
+            levelUpPanel.SetActive(false);
+
+        if (choiceCards == null)
+            return;
+
+        for (int i = 0; i < choiceCards.Length; i++)
+        {
+            if (choiceCards[i] == null)
+                continue;
+
+            choiceCards[i].Clear();
+            choiceCards[i].gameObject.SetActive(false);
+        }
+    }
+
     private PlayerUpgradeStats GetOrCreatePlayerUpgradeStats()
     {
         if (Player.Instance == null)

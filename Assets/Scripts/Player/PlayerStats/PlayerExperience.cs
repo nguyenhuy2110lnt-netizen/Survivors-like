@@ -45,6 +45,19 @@ public class PlayerExperience : MonoBehaviour
         }
     }
 
+    public void ResetForNewRun()
+    {
+        if (playerData == null)
+        {
+            Debug.LogError("PlayerExperience cannot reset without PlayerData.", this);
+            return;
+        }
+
+        Level = 1;
+        CurrentExperience = 0f;
+        RecalculateRequirement();
+    }
+
     private void RecalculateRequirement()
     {
         float baseRequirement =
