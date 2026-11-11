@@ -362,6 +362,7 @@ public static class SceneTransitionFlow
     {
         ToolHotbarManager.SetAllInteractionLocked(false);
         transitionPhase = TransitionPhase.Idle;
+        FarmTreeSpawnManager.EnsureTreesAfterFarmReturn();
         completed?.Invoke(true);
     }
 

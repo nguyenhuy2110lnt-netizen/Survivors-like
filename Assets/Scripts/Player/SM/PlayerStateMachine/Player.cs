@@ -7,6 +7,7 @@ public class Player : MonoBehaviour
     public PlayerIdleState IdleState { get; private set; }
     public PlayerMoveState MoveState { get; private set; }
     public PlayerHoeState HoeState { get; private set; }
+    public PlayerAxeState AxeState { get; private set; }
 
     public Animator Anim { get; private set; }
     public PlayerInputHandler InputHandler { get; private set; }
@@ -55,6 +56,7 @@ public class Player : MonoBehaviour
         IdleState = new PlayerIdleState(this, StateMachine, playerData);
         MoveState = new PlayerMoveState(this, StateMachine, playerData);
         HoeState = new PlayerHoeState(this, StateMachine, playerData);
+        AxeState = new PlayerAxeState(this, StateMachine, playerData);
     }
 
     private void Start()
@@ -99,6 +101,18 @@ public class Player : MonoBehaviour
 
         HoeState.SetDirection(direction);
         StateMachine.ChangeState(HoeState);
+        return true;
+    }
+
+    public bool TryStartAxe(AxeDirection direction)
+    {
+        if (AxeState == null || StateMachine == null || StateMachine.CurrentState == null ||
+            StateMachine.CurrentState == AxeState || StateMachine.CurrentState == HoeState ||
+            Anim == null || (Health != null && Health.IsDead))
+            return false;
+
+        AxeState.SetDirection(direction);
+        StateMachine.ChangeState(AxeState);
         return true;
     }
 }

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 [DisallowMultipleComponent]
@@ -36,12 +37,23 @@ public sealed class BuildingMenuUI : MonoBehaviour
 
     private void OnEnable()
     {
+        SceneManager.sceneLoaded += HandleSceneLoaded;
+        SceneManager.activeSceneChanged += HandleActiveSceneChanged;
         CacheReferences();
+        SubscribeToInventory();
+    }
+
+    private void Start()
+    {
+        // OnEnable order between scene objects is not guaranteed. Re-resolve
+        // after every active object's Awake/OnEnable has registered its role.
         SubscribeToInventory();
     }
 
     private void OnDisable()
     {
+        SceneManager.sceneLoaded -= HandleSceneLoaded;
+        SceneManager.activeSceneChanged -= HandleActiveSceneChanged;
         UnsubscribeFromInventory();
     }
 
@@ -104,10 +116,7 @@ public sealed class BuildingMenuUI : MonoBehaviour
 
     private void SubscribeToInventory()
     {
-        if (inventory == null)
-            inventory = ToolHotbarManager.Instance != null
-                ? ToolHotbarManager.Instance
-                : Object.FindFirstObjectByType<ToolHotbarManager>();
+        inventory = ResolveFarmInventory();
 
         if (subscribedInventory == inventory)
             return;
@@ -116,6 +125,38 @@ public sealed class BuildingMenuUI : MonoBehaviour
         subscribedInventory = inventory;
         if (subscribedInventory != null && isActiveAndEnabled)
             subscribedInventory.InventoryChanged += OnInventoryChanged;
+    }
+
+    private ToolHotbarManager ResolveFarmInventory()
+    {
+        ToolHotbarManager farmInventory = ToolHotbarManager.FarmInstance;
+        if (farmInventory != null)
+            return farmInventory;
+
+        if (inventory != null && inventory.Role == ToolHotbarManager.HotbarRole.Farm)
+            return inventory;
+
+        ToolHotbarManager[] managers = Object.FindObjectsByType<ToolHotbarManager>(
+            FindObjectsInactive.Include, FindObjectsSortMode.None);
+        for (int i = 0; i < managers.Length; i++)
+        {
+            if (managers[i] != null && managers[i].Role == ToolHotbarManager.HotbarRole.Farm)
+                return managers[i];
+        }
+
+        return null;
+    }
+
+    private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        SubscribeToInventory();
+        RefreshMaterialRows();
+    }
+
+    private void HandleActiveSceneChanged(Scene previousScene, Scene activeScene)
+    {
+        SubscribeToInventory();
+        RefreshMaterialRows();
     }
 
     private void UnsubscribeFromInventory()
@@ -156,8 +197,6 @@ public sealed class BuildingMenuUI : MonoBehaviour
             canvas = GetComponentInParent<Canvas>();
         if (placementController == null)
             placementController = BuildingPlacementController.Instance;
-        if (inventory == null)
-            inventory = ToolHotbarManager.Instance;
         if (tooltipIcon == null && tooltipPanel != null)
         {
             Transform icon = tooltipPanel.Find("TooltipIcon");
