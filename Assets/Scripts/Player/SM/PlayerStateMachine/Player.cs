@@ -98,6 +98,9 @@ public class Player : MonoBehaviour
         if (HoeState == null || StateMachine == null || StateMachine.CurrentState == null ||
             StateMachine.CurrentState == HoeState || Anim == null)
             return false;
+        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Famer" &&
+            !FarmSkillAccess.RequireLearned(FarmSkillIds.Hoe))
+            return false;
 
         HoeState.SetDirection(direction);
         StateMachine.ChangeState(HoeState);
@@ -109,6 +112,9 @@ public class Player : MonoBehaviour
         if (AxeState == null || StateMachine == null || StateMachine.CurrentState == null ||
             StateMachine.CurrentState == AxeState || StateMachine.CurrentState == HoeState ||
             Anim == null || (Health != null && Health.IsDead))
+            return false;
+        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Famer" &&
+            !FarmSkillAccess.RequireLearned(FarmSkillIds.Axe))
             return false;
 
         AxeState.SetDirection(direction);

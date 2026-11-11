@@ -92,6 +92,8 @@ public sealed class HoeController : MonoBehaviour
     {
         if (hasPendingCell || player == null || hotbar == null || player.StateMachine == null)
             return;
+        if (!FarmSkillAccess.RequireLearned(FarmSkillIds.Hoe))
+            return;
 
         pendingCell = cellPosition;
         hasPendingCell = true;

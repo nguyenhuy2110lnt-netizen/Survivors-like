@@ -252,6 +252,8 @@ public sealed class BuildingPlacementController : MonoBehaviour
             return RejectBeginPlacement("Player movement is already suppressed");
         if (player.StateMachine != null && player.StateMachine.CurrentState == player.HoeState)
             return RejectBeginPlacement("Player is performing a Hoe action");
+        if (!FarmSkillAccess.RequireLearned(FarmSkillIds.Building))
+            return false;
 
         if (logPlacementDiagnostics)
         {

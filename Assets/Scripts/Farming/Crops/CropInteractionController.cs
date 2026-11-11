@@ -79,7 +79,11 @@ public sealed class CropInteractionController : MonoBehaviour
             return;
         }
 
-        if (selectedCrop != null && canPlant)
+        if (selectedCrop == null)
+            return;
+        if (!FarmSkillAccess.RequireLearned(FarmSkillIds.Farming))
+            return;
+        if (canPlant)
             TryPlant(selectedCrop, cell);
     }
 

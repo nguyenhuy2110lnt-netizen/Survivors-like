@@ -53,6 +53,11 @@ public sealed class AxeController : MonoBehaviour, IPlayerDeathHandler
         if (!hasPendingSwing || impactAttempted || player == null || player.Health == null || player.Health.IsDead ||
             player.StateMachine == null || player.StateMachine.CurrentState != player.AxeState)
             return;
+        if (!FarmSkillAccess.RequireLearned(FarmSkillIds.Axe))
+        {
+            OnAxeAnimationComplete();
+            return;
+        }
 
         impactAttempted = true;
         FarmTreeInstance target = FindTreeInFacingDirection(pendingDirection);
@@ -84,6 +89,8 @@ public sealed class AxeController : MonoBehaviour, IPlayerDeathHandler
     private void BeginSwing(AxeDirection direction)
     {
         if (hasPendingSwing || player == null || hotbar == null || player.Health == null || player.Health.IsDead)
+            return;
+        if (!FarmSkillAccess.RequireLearned(FarmSkillIds.Axe))
             return;
 
         hasPendingSwing = true;

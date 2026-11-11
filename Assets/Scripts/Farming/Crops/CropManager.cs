@@ -42,6 +42,9 @@ public sealed class CropManager : MonoBehaviour
     public bool TryPlant(CropData data, Vector3Int cell, out CropInstance crop)
     {
         crop = null;
+        if (SceneManager.GetActiveScene().name == FarmSceneName &&
+            !FarmSkillAccess.RequireLearned(FarmSkillIds.Farming))
+            return false;
         if (!CanPlant(data, cell))
             return false;
 
