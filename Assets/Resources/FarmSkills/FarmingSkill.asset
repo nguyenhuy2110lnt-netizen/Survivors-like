@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FarmSkillData
   skillId: farming
   skillName: Farming
-  icon: {fileID: 8474670595409141939, guid: ae0ed70a9944c704d9f1cceedd999f32, type: 3}
+  icon: {fileID: 21300000, guid: a0550ae901ab0d44a8f70eede26e893a, type: 3}
   description: Unlocks planting crops using Seeds.
   cost: 1
