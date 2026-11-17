@@ -169,7 +169,9 @@ public class LevelUpManager : MonoBehaviour
 
         foreach (UpgradeData upgrade in upgradePool)
         {
-            if (upgrade != null && !playerUpgradeStats.IsMaxed(upgrade))
+            if (upgrade != null &&
+                FarmSkillAccess.IsGameplayWeaponUnlocked(upgrade.targetWeapon) &&
+                !playerUpgradeStats.IsMaxed(upgrade))
                 valid.Add(upgrade);
         }
 
@@ -194,7 +196,8 @@ public class LevelUpManager : MonoBehaviour
 
     private void SelectUpgrade(UpgradeData selectedUpgrade)
     {
-        if (!isShowingChoices || playerUpgradeStats == null)
+        if (!isShowingChoices || playerUpgradeStats == null || selectedUpgrade == null ||
+            !FarmSkillAccess.IsGameplayWeaponUnlocked(selectedUpgrade.targetWeapon))
             return;
 
         if (!playerUpgradeStats.TryApplyUpgrade(selectedUpgrade))

@@ -19,3 +19,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 6d5493ec6a5b4ed9b7da3fc596ceabc1, type: 2}
   - {fileID: 11400000, guid: a97af686067a4821bc53a936d433a0ad, type: 2}
   - {fileID: 11400000, guid: b2c855e93e5b4a5fb778ce6fd64c1454, type: 2}
+  gameplaySkills:
+  - {fileID: 11400000, guid: a46d983ee14e493e8587f9ca6bbf21c1, type: 2}
+  - {fileID: 11400000, guid: 5eeae03df69f4b1498951788e331571b, type: 2}
+  - {fileID: 11400000, guid: 12d6894012294dcd9cce5c2f42ab1da6, type: 2}
+  - {fileID: 11400000, guid: 9e7eb040bab64304b112c0743f097025, type: 2}

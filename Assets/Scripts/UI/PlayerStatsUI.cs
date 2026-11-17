@@ -261,13 +261,13 @@ public class PlayerStatsUI : MonoBehaviour
             requiredSlots++;
         if (bloodWeapon != null)
             requiredSlots++;
-        if (bloodAreaWeapon != null)
+        if (bloodAreaWeapon != null && IsWeaponUnlocked(UpgradeTargetWeapon.BloodArea))
             requiredSlots++;
-        if (lightningWeapon != null)
+        if (lightningWeapon != null && IsWeaponUnlocked(UpgradeTargetWeapon.Lightning))
             requiredSlots++;
-        if (lightning2Weapon != null)
+        if (lightning2Weapon != null && IsWeaponUnlocked(UpgradeTargetWeapon.Lightning2))
             requiredSlots++;
-        if (swordWeapon != null)
+        if (swordWeapon != null && IsWeaponUnlocked(UpgradeTargetWeapon.Sword))
             requiredSlots++;
 
         while (skillSlots.Count < requiredSlots && skillSlotPrefab != null)
@@ -316,7 +316,7 @@ public class PlayerStatsUI : MonoBehaviour
             slotIndex++;
         }
 
-        if (bloodAreaWeapon != null && slotIndex < skillSlots.Count)
+        if (bloodAreaWeapon != null && IsWeaponUnlocked(UpgradeTargetWeapon.BloodArea) && slotIndex < skillSlots.Count)
         {
             skillSlots[slotIndex].Configure(
                 PlayerSkillType.BloodArea,
@@ -329,7 +329,7 @@ public class PlayerStatsUI : MonoBehaviour
             slotIndex++;
         }
 
-        if (lightningWeapon != null && slotIndex < skillSlots.Count)
+        if (lightningWeapon != null && IsWeaponUnlocked(UpgradeTargetWeapon.Lightning) && slotIndex < skillSlots.Count)
         {
             skillSlots[slotIndex].Configure(
                 PlayerSkillType.Lightning,
@@ -342,7 +342,7 @@ public class PlayerStatsUI : MonoBehaviour
             slotIndex++;
         }
 
-        if (lightning2Weapon != null && slotIndex < skillSlots.Count)
+        if (lightning2Weapon != null && IsWeaponUnlocked(UpgradeTargetWeapon.Lightning2) && slotIndex < skillSlots.Count)
         {
             skillSlots[slotIndex].Configure(
                 PlayerSkillType.Lightning2,
@@ -355,7 +355,7 @@ public class PlayerStatsUI : MonoBehaviour
             slotIndex++;
         }
 
-        if (swordWeapon != null && slotIndex < skillSlots.Count)
+        if (swordWeapon != null && IsWeaponUnlocked(UpgradeTargetWeapon.Sword) && slotIndex < skillSlots.Count)
         {
             skillSlots[slotIndex].Configure(
                 PlayerSkillType.Sword,
@@ -392,22 +392,31 @@ public class PlayerStatsUI : MonoBehaviour
             ? 0
             : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Blood));
         signature = signature * 31 + (bloodAreaWeapon == null ? 0 : 1);
+        signature = signature * 31 + (IsWeaponUnlocked(UpgradeTargetWeapon.BloodArea) ? 1 : 0);
         signature = signature * 31 + (playerUpgradeStats == null
             ? 0
             : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.BloodArea));
         signature = signature * 31 + (lightningWeapon == null ? 0 : 1);
+        signature = signature * 31 + (IsWeaponUnlocked(UpgradeTargetWeapon.Lightning) ? 1 : 0);
         signature = signature * 31 + (playerUpgradeStats == null
             ? 0
             : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Lightning));
         signature = signature * 31 + (lightning2Weapon == null ? 0 : 1);
+        signature = signature * 31 + (IsWeaponUnlocked(UpgradeTargetWeapon.Lightning2) ? 1 : 0);
         signature = signature * 31 + (playerUpgradeStats == null
             ? 0
             : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Lightning2));
         signature = signature * 31 + (swordWeapon == null ? 0 : 1);
+        signature = signature * 31 + (IsWeaponUnlocked(UpgradeTargetWeapon.Sword) ? 1 : 0);
         signature = signature * 31 + (playerUpgradeStats == null
             ? 0
             : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Sword));
         return signature;
+    }
+
+    private static bool IsWeaponUnlocked(UpgradeTargetWeapon weapon)
+    {
+        return FarmSkillAccess.IsGameplayWeaponUnlocked(weapon);
     }
 
     private Sprite GetAreaIcon()

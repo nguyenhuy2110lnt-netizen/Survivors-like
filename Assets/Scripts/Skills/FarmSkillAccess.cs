@@ -2,6 +2,12 @@ using UnityEngine;
 
 public static class FarmSkillAccess
 {
+    public static bool IsGameplayWeaponUnlocked(UpgradeTargetWeapon weapon)
+    {
+        string skillId = FarmSkillIds.GetGameplaySkillId(weapon);
+        return string.IsNullOrEmpty(skillId) || IsLearned(skillId);
+    }
+
     public static FarmSkillProgress GetProgress()
     {
         Player player = Player.Instance;

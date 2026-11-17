@@ -31,6 +31,7 @@ public class Player : MonoBehaviour
     }
 
     [SerializeField] private PlayerData playerData;
+    private FarmSkillProgress farmSkillProgress;
 
     private void Awake()
     {
@@ -57,6 +58,44 @@ public class Player : MonoBehaviour
         MoveState = new PlayerMoveState(this, StateMachine, playerData);
         HoeState = new PlayerHoeState(this, StateMachine, playerData);
         AxeState = new PlayerAxeState(this, StateMachine, playerData);
+
+        farmSkillProgress = GetComponent<FarmSkillProgress>();
+        if (farmSkillProgress == null)
+            farmSkillProgress = gameObject.AddComponent<FarmSkillProgress>();
+        farmSkillProgress.Changed += RefreshGameplayWeaponAvailability;
+        RefreshGameplayWeaponAvailability();
+    }
+
+    private void OnDestroy()
+    {
+        if (farmSkillProgress != null)
+            farmSkillProgress.Changed -= RefreshGameplayWeaponAvailability;
+    }
+
+    private void RefreshGameplayWeaponAvailability()
+    {
+        SetGameplayWeaponEnabled<Weapon>(true);
+        SetGameplayWeaponEnabled<BallWeapon>(true);
+        SetGameplayWeaponEnabled<BloodWeapon>(true);
+        SetGameplayWeaponEnabled<LightningWeapon>(IsGameplaySkillLearned(FarmSkillIds.GameplayLightning));
+        SetGameplayWeaponEnabled<Lightning2Weapon>(IsGameplaySkillLearned(FarmSkillIds.GameplayLightning2));
+        SetGameplayWeaponEnabled<SwordWeapon>(IsGameplaySkillLearned(FarmSkillIds.GameplaySword));
+        SetGameplayWeaponEnabled<BloodAreaWeapon>(IsGameplaySkillLearned(FarmSkillIds.GameplayBloodArea));
+    }
+
+    private bool IsGameplaySkillLearned(string skillId)
+    {
+        return farmSkillProgress != null && farmSkillProgress.IsLearned(skillId);
+    }
+
+    private void SetGameplayWeaponEnabled<T>(bool isEnabled) where T : Behaviour
+    {
+        T[] weapons = GetComponentsInChildren<T>(true);
+        for (int i = 0; i < weapons.Length; i++)
+        {
+            if (weapons[i] != null)
+                weapons[i].enabled = isEnabled;
+        }
     }
 
     private void Start()

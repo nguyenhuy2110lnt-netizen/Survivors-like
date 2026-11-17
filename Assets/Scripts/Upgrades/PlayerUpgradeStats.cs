@@ -266,7 +266,9 @@ public class PlayerUpgradeStats : MonoBehaviour
 
     public bool TryApplyUpgrade(UpgradeData upgrade)
     {
-        if (upgrade == null || IsMaxed(upgrade))
+        if (upgrade == null ||
+            !FarmSkillAccess.IsGameplayWeaponUnlocked(upgrade.targetWeapon) ||
+            IsMaxed(upgrade))
             return false;
 
         ApplyEffect(upgrade);

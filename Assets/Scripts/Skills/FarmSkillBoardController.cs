@@ -16,7 +16,18 @@ public sealed class FarmSkillBoardController : MonoBehaviour
     }
 
     private static int selectedFarmIndex;
+    private static int selectedGameplayIndex;
     private static BoardTab selectedTab;
+
+    private sealed class DetailPanelReferences
+    {
+        public Button LearnButton;
+        public TMP_Text NameText;
+        public TMP_Text DescriptionText;
+        public TMP_Text CostText;
+        public TMP_Text LearnButtonText;
+        public Image Icon;
+    }
 
     private static readonly Color SelectedGold = new Color(1f, 0.82f, 0.18f, 1f);
     private static readonly Color SelectedGoldHover = new Color(1f, 0.92f, 0.42f, 1f);
@@ -27,6 +38,10 @@ public sealed class FarmSkillBoardController : MonoBehaviour
     private readonly List<ColorBlock> originalSlotColors = new List<ColorBlock>(4);
     private readonly List<TMP_Text> farmSlotLabels = new List<TMP_Text>(4);
     private readonly List<UnityAction> farmSlotActions = new List<UnityAction>(4);
+    private readonly List<Button> gameplaySlotButtons = new List<Button>(4);
+    private readonly List<ColorBlock> originalGameplaySlotColors = new List<ColorBlock>(4);
+    private readonly List<TMP_Text> gameplaySlotLabels = new List<TMP_Text>(4);
+    private readonly List<UnityAction> gameplaySlotActions = new List<UnityAction>(4);
     private readonly List<Button> externalToggleButtons = new List<Button>();
 
     private FarmSkillBoardSettings settings;
@@ -34,18 +49,15 @@ public sealed class FarmSkillBoardController : MonoBehaviour
     private CanvasGroup boardCanvasGroup;
     private Button farmTabButton;
     private Button gamePlayTabButton;
-    private Button learnButton;
     private ColorBlock originalFarmTabColors;
     private ColorBlock originalGamePlayTabColors;
     private TMP_Text skillPointText;
-    private TMP_Text skillNameText;
-    private TMP_Text skillDescriptionText;
-    private TMP_Text skillCostText;
-    private TMP_Text learnButtonText;
-    private Image skillIcon;
+    private DetailPanelReferences farmDetail;
+    private DetailPanelReferences gameplayDetail;
     private Transform farmPage;
     private Transform gamePlayPage;
     private Transform farmSkillList;
+    private Transform gameplaySkillList;
     private bool isOpen;
     private FarmSkillData selectedSkill;
 
@@ -54,10 +66,11 @@ public sealed class FarmSkillBoardController : MonoBehaviour
         CacheReferences();
         LoadSkillData();
         CacheFarmSlots();
+        CacheGameplaySlots();
         BindProgress();
         SetBoardOpen(false);
         SetTab(selectedTab);
-        SelectFarmSkill(Mathf.Clamp(selectedFarmIndex, 0, FarmSkillIds.FarmOrder.Length - 1));
+        SelectCurrentSkill();
         RefreshAll();
     }
 
@@ -108,6 +121,7 @@ public sealed class FarmSkillBoardController : MonoBehaviour
         farmPage = content != null ? FindChild(content, "FarmPage") : FindChild(transform, "FarmPage");
         gamePlayPage = content != null ? FindChild(content, "GamePlayPage") : FindChild(transform, "GamePlayPage");
         farmSkillList = farmPage != null ? FindChild(farmPage, "FarmSkillList") : null;
+        gameplaySkillList = gamePlayPage != null ? FindChild(gamePlayPage, "GamePlaySkillList") : null;
 
         skillPointText = FindComponent<TMP_Text>(header, "SkillPointText");
         farmTabButton = FindComponent<Button>(tabContainer, "FarmTab");
@@ -117,20 +131,31 @@ public sealed class FarmSkillBoardController : MonoBehaviour
         if (gamePlayTabButton != null)
             originalGamePlayTabColors = gamePlayTabButton.colors;
 
-        Transform detailPanel = farmPage != null ? FindChild(farmPage, "FarmDetailPanel") : null;
-        skillNameText = FindComponent<TMP_Text>(detailPanel, "SkillNameText");
-        skillDescriptionText = FindComponent<TMP_Text>(detailPanel, "SkillDescriptionText");
-        skillCostText = FindComponent<TMP_Text>(detailPanel, "SkillCostText");
-        skillIcon = FindComponent<Image>(detailPanel, "SkillIcon");
+        Transform farmDetailPanel = farmPage != null ? FindChild(farmPage, "FarmDetailPanel") : null;
+        Transform gameplayDetailPanel = gamePlayPage != null ? FindChild(gamePlayPage, "GamePlayDetailPanel") : null;
+        farmDetail = CacheDetailPanel(farmDetailPanel);
+        gameplayDetail = CacheDetailPanel(gameplayDetailPanel);
+    }
 
-        Transform learnButtonTransform = detailPanel != null ? FindChild(detailPanel, "LearnButton") : null;
-        learnButton = learnButtonTransform != null ? learnButtonTransform.GetComponent<Button>() : null;
-        if (learnButtonTransform != null)
+    private static DetailPanelReferences CacheDetailPanel(Transform panel)
+    {
+        if (panel == null)
+            return null;
+
+        Transform learnButtonTransform = FindChild(panel, "LearnButton");
+        TMP_Text[] labels = learnButtonTransform != null
+            ? learnButtonTransform.GetComponentsInChildren<TMP_Text>(true)
+            : System.Array.Empty<TMP_Text>();
+
+        return new DetailPanelReferences
         {
-            TMP_Text[] labels = learnButtonTransform.GetComponentsInChildren<TMP_Text>(true);
-            if (labels.Length > 0)
-                learnButtonText = labels[0];
-        }
+            NameText = FindComponent<TMP_Text>(panel, "SkillNameText"),
+            DescriptionText = FindComponent<TMP_Text>(panel, "SkillDescriptionText"),
+            CostText = FindComponent<TMP_Text>(panel, "SkillCostText"),
+            Icon = FindComponent<Image>(panel, "SkillIcon"),
+            LearnButton = learnButtonTransform != null ? learnButtonTransform.GetComponent<Button>() : null,
+            LearnButtonText = labels.Length > 0 ? labels[0] : null
+        };
     }
 
     private void LoadSkillData()
@@ -143,7 +168,12 @@ public sealed class FarmSkillBoardController : MonoBehaviour
             return;
         }
 
-        FarmSkillData[] configuredSkills = settings.FarmSkills;
+        AddSkillData(settings.FarmSkills);
+        AddSkillData(settings.GameplaySkills);
+    }
+
+    private void AddSkillData(FarmSkillData[] configuredSkills)
+    {
         for (int i = 0; i < configuredSkills.Length; i++)
         {
             FarmSkillData skill = configuredSkills[i];
@@ -153,7 +183,7 @@ public sealed class FarmSkillBoardController : MonoBehaviour
             if (!skillsById.ContainsKey(skill.SkillId))
                 skillsById.Add(skill.SkillId, skill);
             else
-                Debug.LogWarning($"Duplicate Farm Skill ID '{skill.SkillId}' in Skill Board settings.", settings);
+                Debug.LogWarning($"Duplicate Skill ID '{skill.SkillId}' in Skill Board settings.", settings);
         }
     }
 
@@ -185,8 +215,39 @@ public sealed class FarmSkillBoardController : MonoBehaviour
             farmSlotLabels.Add(labels.Length > 0 ? labels[0] : null);
 
             int slotIndex = i;
-            UnityAction action = () => SelectFarmSkill(slotIndex);
+            UnityAction action = () => SelectSkill(BoardTab.Farm, slotIndex);
             farmSlotActions.Add(action);
+        }
+    }
+
+    private void CacheGameplaySlots()
+    {
+        gameplaySlotButtons.Clear();
+        originalGameplaySlotColors.Clear();
+        gameplaySlotLabels.Clear();
+        gameplaySlotActions.Clear();
+        if (gameplaySkillList == null)
+        {
+            Debug.LogError("SkillPanel is missing Content/GamePlayPage/GamePlaySkillList.", this);
+            return;
+        }
+
+        Button[] buttons = gameplaySkillList.GetComponentsInChildren<Button>(true);
+        int slotCount = Mathf.Min(buttons.Length, FarmSkillIds.GamePlayOrder.Length);
+        if (slotCount != FarmSkillIds.GamePlayOrder.Length)
+            Debug.LogError($"GamePlay Skill Board needs four existing slot Buttons, but found {buttons.Length}.", this);
+
+        for (int i = 0; i < slotCount; i++)
+        {
+            Button button = buttons[i];
+            gameplaySlotButtons.Add(button);
+            originalGameplaySlotColors.Add(button.colors);
+            TMP_Text[] labels = button.GetComponentsInChildren<TMP_Text>(true);
+            gameplaySlotLabels.Add(labels.Length > 0 ? labels[0] : null);
+
+            int slotIndex = i;
+            UnityAction action = () => SelectSkill(BoardTab.GamePlay, slotIndex);
+            gameplaySlotActions.Add(action);
         }
     }
 
@@ -197,12 +258,19 @@ public sealed class FarmSkillBoardController : MonoBehaviour
             farmTabButton.onClick.AddListener(ShowFarmTab);
         if (gamePlayTabButton != null)
             gamePlayTabButton.onClick.AddListener(ShowGamePlayTab);
-        if (learnButton != null)
-            learnButton.onClick.AddListener(LearnSelectedSkill);
+        if (farmDetail != null && farmDetail.LearnButton != null)
+            farmDetail.LearnButton.onClick.AddListener(LearnSelectedSkill);
+        if (gameplayDetail != null && gameplayDetail.LearnButton != null)
+            gameplayDetail.LearnButton.onClick.AddListener(LearnSelectedSkill);
         for (int i = 0; i < farmSlotButtons.Count && i < farmSlotActions.Count; i++)
         {
             if (farmSlotButtons[i] != null)
                 farmSlotButtons[i].onClick.AddListener(farmSlotActions[i]);
+        }
+        for (int i = 0; i < gameplaySlotButtons.Count && i < gameplaySlotActions.Count; i++)
+        {
+            if (gameplaySlotButtons[i] != null)
+                gameplaySlotButtons[i].onClick.AddListener(gameplaySlotActions[i]);
         }
 
         externalToggleButtons.Clear();
@@ -227,8 +295,10 @@ public sealed class FarmSkillBoardController : MonoBehaviour
             farmTabButton.onClick.RemoveListener(ShowFarmTab);
         if (gamePlayTabButton != null)
             gamePlayTabButton.onClick.RemoveListener(ShowGamePlayTab);
-        if (learnButton != null)
-            learnButton.onClick.RemoveListener(LearnSelectedSkill);
+        if (farmDetail != null && farmDetail.LearnButton != null)
+            farmDetail.LearnButton.onClick.RemoveListener(LearnSelectedSkill);
+        if (gameplayDetail != null && gameplayDetail.LearnButton != null)
+            gameplayDetail.LearnButton.onClick.RemoveListener(LearnSelectedSkill);
         for (int i = 0; i < externalToggleButtons.Count; i++)
         {
             if (externalToggleButtons[i] != null)
@@ -238,6 +308,11 @@ public sealed class FarmSkillBoardController : MonoBehaviour
         {
             if (farmSlotButtons[i] != null)
                 farmSlotButtons[i].onClick.RemoveListener(farmSlotActions[i]);
+        }
+        for (int i = 0; i < gameplaySlotButtons.Count && i < gameplaySlotActions.Count; i++)
+        {
+            if (gameplaySlotButtons[i] != null)
+                gameplaySlotButtons[i].onClick.RemoveListener(gameplaySlotActions[i]);
         }
 
         externalToggleButtons.Clear();
@@ -322,65 +397,102 @@ public sealed class FarmSkillBoardController : MonoBehaviour
                 ? HighlightColors(originalGamePlayTabColors)
                 : originalGamePlayTabColors;
 
-        if (tab == BoardTab.Farm)
-            RefreshSelectedSkill();
+        SelectCurrentSkill();
+        RefreshSelectedSkill();
+        RefreshSlotLabels();
+        RefreshSlotHighlights();
     }
 
-    private void SelectFarmSkill(int index)
+    private void SelectSkill(BoardTab tab, int index)
     {
-        if (FarmSkillIds.FarmOrder.Length == 0)
-            return;
+        selectedTab = tab;
+        if (tab == BoardTab.Farm)
+            selectedFarmIndex = Mathf.Clamp(index, 0, FarmSkillIds.FarmOrder.Length - 1);
+        else
+            selectedGameplayIndex = Mathf.Clamp(index, 0, FarmSkillIds.GamePlayOrder.Length - 1);
 
-        selectedFarmIndex = Mathf.Clamp(index, 0, FarmSkillIds.FarmOrder.Length - 1);
-        selectedSkill = null;
-        skillsById.TryGetValue(FarmSkillIds.FarmOrder[selectedFarmIndex], out selectedSkill);
+        SelectCurrentSkill();
         RefreshSelectedSkill();
         RefreshSlotHighlights();
         RefreshSlotLabels();
     }
 
+    private void SelectCurrentSkill()
+    {
+        string[] order = selectedTab == BoardTab.Farm
+            ? FarmSkillIds.FarmOrder
+            : FarmSkillIds.GamePlayOrder;
+        int index = selectedTab == BoardTab.Farm ? selectedFarmIndex : selectedGameplayIndex;
+        if (order.Length == 0)
+        {
+            selectedSkill = null;
+            return;
+        }
+
+        index = Mathf.Clamp(index, 0, order.Length - 1);
+        if (selectedTab == BoardTab.Farm)
+            selectedFarmIndex = index;
+        else
+            selectedGameplayIndex = index;
+        skillsById.TryGetValue(order[index], out selectedSkill);
+    }
+
     private void RefreshSelectedSkill()
     {
-        if (selectedSkill == null && selectedFarmIndex >= 0 && selectedFarmIndex < FarmSkillIds.FarmOrder.Length)
-            skillsById.TryGetValue(FarmSkillIds.FarmOrder[selectedFarmIndex], out selectedSkill);
+        SelectCurrentSkill();
+        DetailPanelReferences detail = selectedTab == BoardTab.Farm ? farmDetail : gameplayDetail;
+        string[] order = selectedTab == BoardTab.Farm
+            ? FarmSkillIds.FarmOrder
+            : FarmSkillIds.GamePlayOrder;
+        int index = selectedTab == BoardTab.Farm ? selectedFarmIndex : selectedGameplayIndex;
+        string skillId = order.Length > 0 ? order[Mathf.Clamp(index, 0, order.Length - 1)] : string.Empty;
 
-        if (skillNameText != null)
-            skillNameText.text = selectedSkill != null
+        if (detail == null)
+            return;
+
+        if (detail.NameText != null)
+            detail.NameText.text = selectedSkill != null
                 ? selectedSkill.SkillName
-                : FarmSkillIds.GetDisplayName(FarmSkillIds.FarmOrder[selectedFarmIndex]);
-        if (skillDescriptionText != null)
-            skillDescriptionText.text = selectedSkill != null ? selectedSkill.Description : string.Empty;
-        if (skillIcon != null)
+                : FarmSkillIds.GetDisplayName(skillId);
+        if (detail.DescriptionText != null)
+            detail.DescriptionText.text = selectedSkill != null ? selectedSkill.Description : string.Empty;
+        if (detail.Icon != null)
         {
-            skillIcon.sprite = selectedSkill != null ? selectedSkill.Icon : null;
-            skillIcon.preserveAspect = true;
-            skillIcon.enabled = selectedSkill != null && selectedSkill.Icon != null;
-            skillIcon.raycastTarget = false;
+            detail.Icon.sprite = selectedSkill != null ? selectedSkill.Icon : null;
+            detail.Icon.preserveAspect = true;
+            detail.Icon.enabled = selectedSkill != null && selectedSkill.Icon != null;
+            detail.Icon.raycastTarget = false;
         }
 
         bool learned = selectedSkill != null && progress != null && progress.IsLearned(selectedSkill.SkillId);
-        if (skillCostText != null)
+        if (detail.CostText != null)
         {
             float cost = selectedSkill != null ? selectedSkill.Cost : 0f;
             string unit = Mathf.Approximately(cost, 1f) ? "POINT" : "POINTS";
-            skillCostText.text = learned ? "LEARNED" : $"COST: {cost:0.##} {unit}";
+            detail.CostText.text = learned ? "LEARNED" : $"COST: {cost:0.##} {unit}";
         }
 
-        if (learnButton != null)
-            learnButton.interactable = selectedSkill != null && progress != null && !learned;
-        if (learnButtonText != null)
-            learnButtonText.text = learned ? "LEARNED" : "LEARN";
+        if (detail.LearnButton != null)
+            detail.LearnButton.interactable = selectedSkill != null && progress != null && !learned;
+        if (detail.LearnButtonText != null)
+            detail.LearnButtonText.text = learned ? "LEARNED" : "LEARN";
     }
 
     private void RefreshSlotLabels()
     {
-        for (int i = 0; i < farmSlotLabels.Count; i++)
+        RefreshSlotLabels(farmSlotLabels, FarmSkillIds.FarmOrder);
+        RefreshSlotLabels(gameplaySlotLabels, FarmSkillIds.GamePlayOrder);
+    }
+
+    private void RefreshSlotLabels(List<TMP_Text> labels, string[] order)
+    {
+        for (int i = 0; i < labels.Count && i < order.Length; i++)
         {
-            TMP_Text label = farmSlotLabels[i];
+            TMP_Text label = labels[i];
             if (label == null)
                 continue;
 
-            string skillId = FarmSkillIds.FarmOrder[i];
+            string skillId = order[i];
             string displayName = FarmSkillIds.GetDisplayName(skillId);
             bool learned = progress != null && progress.IsLearned(skillId);
             label.text = learned ? $"{displayName}\nLEARNED" : displayName;
@@ -389,14 +501,23 @@ public sealed class FarmSkillBoardController : MonoBehaviour
 
     private void RefreshSlotHighlights()
     {
-        for (int i = 0; i < farmSlotButtons.Count; i++)
+        RefreshSlotHighlights(farmSlotButtons, originalSlotColors, selectedFarmIndex);
+        RefreshSlotHighlights(gameplaySlotButtons, originalGameplaySlotColors, selectedGameplayIndex);
+    }
+
+    private static void RefreshSlotHighlights(
+        List<Button> buttons,
+        List<ColorBlock> originalColors,
+        int selectedIndex)
+    {
+        for (int i = 0; i < buttons.Count && i < originalColors.Count; i++)
         {
-            if (farmSlotButtons[i] == null)
+            if (buttons[i] == null)
                 continue;
 
-            farmSlotButtons[i].colors = i == selectedFarmIndex
-                ? HighlightColors(originalSlotColors[i])
-                : originalSlotColors[i];
+            buttons[i].colors = i == selectedIndex
+                ? HighlightColors(originalColors[i])
+                : originalColors[i];
         }
     }
 
