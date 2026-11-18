@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public enum HoeDirection
 {
@@ -84,6 +85,101 @@ public sealed class PlayerHoeState : PlayerState
 
     private void ReturnToGroundState()
     {
+        bool hasMovementInput = player.InputHandler != null &&
+                                player.InputHandler.RawMovementInput.sqrMagnitude > 0.01f;
+        stateMachine.ChangeState(hasMovementInput ? (PlayerState)player.MoveState : player.IdleState);
+    }
+}
+
+public sealed class PlayerWaterState : PlayerState
+{
+    private const float MissingAnimatorStateTimeout = 1.75f;
+    private static readonly string[] AnimatorStateNames =
+    {
+        "PlayerToolWaterDown",
+        "PlayerToolWaterTop",
+        "PlayerToolWaterLeft",
+        "PlayerToolWaterRight"
+    };
+
+    private CropInstance targetCrop;
+    private ToolHotbarManager wateringHotbar;
+    private HoeDirection direction;
+    private bool hasEnteredWaterState;
+    private bool waterOnExit;
+
+    public PlayerWaterState(Player player, PlayerStateMachine stateMachine, PlayerData playerData)
+        : base(player, stateMachine, playerData)
+    {
+    }
+
+    public void Prepare(CropInstance crop, ToolHotbarManager hotbar, HoeDirection facingDirection)
+    {
+        targetCrop = crop;
+        wateringHotbar = hotbar;
+        direction = facingDirection;
+    }
+
+    public override void Enter()
+    {
+        base.Enter();
+        hasEnteredWaterState = false;
+        waterOnExit = false;
+        player.SetVelocity(Vector2.zero);
+
+        if (player.Anim != null)
+            player.Anim.Play(AnimatorStateNames[(int)direction], 0, 0f);
+    }
+
+    public override void LogicUpdate()
+    {
+        base.LogicUpdate();
+
+        if (SceneManager.GetActiveScene().name != "Famer" ||
+            (player.Health != null && player.Health.IsDead) || player.Anim == null)
+        {
+            FinishWatering(false);
+            return;
+        }
+
+        AnimatorStateInfo animatorState = player.Anim.GetCurrentAnimatorStateInfo(0);
+        if (animatorState.IsName(AnimatorStateNames[(int)direction]))
+        {
+            hasEnteredWaterState = true;
+            if (animatorState.normalizedTime >= 1f && !player.Anim.IsInTransition(0))
+                FinishWatering(true);
+            return;
+        }
+
+        if ((hasEnteredWaterState && !player.Anim.IsInTransition(0)) ||
+            (!hasEnteredWaterState && Time.time - startTime >= MissingAnimatorStateTimeout))
+        {
+            FinishWatering(false);
+        }
+    }
+
+    public override void PhysicsUpdate()
+    {
+        player.SetVelocity(Vector2.zero);
+    }
+
+    public override void Exit()
+    {
+        base.Exit();
+        if (waterOnExit && targetCrop != null)
+            targetCrop.TryWater();
+
+        if (wateringHotbar != null && (player.Health == null || !player.Health.IsDead))
+            wateringHotbar.SetInteractionLocked(false);
+
+        targetCrop = null;
+        wateringHotbar = null;
+        waterOnExit = false;
+    }
+
+    private void FinishWatering(bool completed)
+    {
+        waterOnExit = completed;
         bool hasMovementInput = player.InputHandler != null &&
                                 player.InputHandler.RawMovementInput.sqrMagnitude > 0.01f;
         stateMachine.ChangeState(hasMovementInput ? (PlayerState)player.MoveState : player.IdleState);

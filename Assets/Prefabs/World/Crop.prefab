@@ -104,3 +104,4 @@ MonoBehaviour:
   cropData: {fileID: 0}
   cropVisual: {fileID: 21200000}
   debugGrowthLogging: 0
+  needsWater: 1

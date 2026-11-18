@@ -7,8 +7,10 @@ public sealed class CropInstance : MonoBehaviour
     [SerializeField] private CropData cropData;
     [SerializeField] private SpriteRenderer cropVisual;
     [SerializeField] private bool debugGrowthLogging;
+    [SerializeField] private bool needsWater = true;
 
     private CropManager owner;
+    private SpriteRenderer waterIndicatorVisual;
     private Vector3Int plantedCell;
     private float plantedAt;
     private float growthPausedAt = -1f;
@@ -19,7 +21,11 @@ public sealed class CropInstance : MonoBehaviour
     public CropData Data => cropData;
     public Vector3Int PlantedCell => plantedCell;
     public int CurrentGrowthStage => currentGrowthStage;
-    public bool IsReadyToHarvest => initialized && !harvested && cropData != null &&
+    public bool NeedsWater => initialized && !harvested && needsWater;
+    public bool IsWatered => initialized && !harvested && !needsWater;
+    public bool CanGrow => initialized && !harvested && !needsWater;
+    public bool IsMature => IsReadyToHarvest;
+    public bool IsReadyToHarvest => CanGrow && cropData != null &&
                                     GetGrowthTime() - plantedAt >= cropData.TotalGrowthDuration;
     public bool IsHarvested => harvested;
 
@@ -40,7 +46,7 @@ public sealed class CropInstance : MonoBehaviour
 
     private void Update()
     {
-        if (!initialized || harvested || cropData == null || growthPausedAt >= 0f)
+        if (!CanGrow || cropData == null || growthPausedAt >= 0f)
             return;
 
         float elapsed = Mathf.Max(0f, GetGrowthTime() - plantedAt);
@@ -67,8 +73,25 @@ public sealed class CropInstance : MonoBehaviour
         growthPausedAt = SceneManager.GetActiveScene().name == "Famer" ? -1f : Time.time;
         initialized = true;
         harvested = false;
+        needsWater = true;
         SetGrowthStage(0);
+        CreateWaterIndicator();
+        SetWaterIndicatorVisible(true);
         return cropVisual.sprite == cropData.GrowthStageSprites[0];
+    }
+
+    public bool TryWater()
+    {
+        if (!NeedsWater || cropData == null)
+            return false;
+
+        needsWater = false;
+        // Growth begins on the successful watering action, not while the plant
+        // waits for its first watering. Scene pause accounting remains separate.
+        plantedAt = Time.time;
+        SetWaterIndicatorVisible(false);
+        UpdateGrowthStage();
+        return true;
     }
 
     public bool TryMarkHarvested()
@@ -77,6 +100,7 @@ public sealed class CropInstance : MonoBehaviour
             return false;
 
         harvested = true;
+        SetWaterIndicatorVisible(false);
         return true;
     }
 
@@ -113,7 +137,7 @@ public sealed class CropInstance : MonoBehaviour
 
     private void UpdateGrowthStage()
     {
-        if (!initialized || harvested || cropData == null)
+        if (!CanGrow || cropData == null)
             return;
 
         float elapsed = Mathf.Max(0f, GetGrowthTime() - plantedAt);
@@ -146,5 +170,33 @@ public sealed class CropInstance : MonoBehaviour
     {
         if (cropVisual == null)
             cropVisual = GetComponentInChildren<SpriteRenderer>(true);
+    }
+
+    private void CreateWaterIndicator()
+    {
+        if (waterIndicatorVisual != null || cropData == null || cropData.WaterIndicatorSprite == null)
+            return;
+
+        GameObject indicator = new GameObject("WaterIndicator");
+        Transform indicatorTransform = indicator.transform;
+        indicatorTransform.SetParent(transform, false);
+        indicatorTransform.localPosition = new Vector3(0.42f, 0.72f, 0f);
+        indicatorTransform.localScale = Vector3.one * 0.06f;
+
+        waterIndicatorVisual = indicator.AddComponent<SpriteRenderer>();
+        waterIndicatorVisual.sprite = cropData.WaterIndicatorSprite;
+        if (cropVisual != null)
+        {
+            waterIndicatorVisual.sortingLayerID = cropVisual.sortingLayerID;
+            waterIndicatorVisual.sortingOrder = cropVisual.sortingOrder + 1;
+            waterIndicatorVisual.sharedMaterial = cropVisual.sharedMaterial;
+        }
+        waterIndicatorVisual.color = Color.white;
+    }
+
+    private void SetWaterIndicatorVisible(bool visible)
+    {
+        if (waterIndicatorVisual != null)
+            waterIndicatorVisual.enabled = visible;
     }
 }

@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FarmSkillData
   skillId: gameplay_blood_area
   skillName: Blood Area Weapon
-  icon: {fileID: 3096380626245992393, guid: 70bc9a562d3fac94abc8d41c05e3f1f9, type: 3}
+  icon: {fileID: -4666083761564783621, guid: 70bc9a562d3fac94abc8d41c05e3f1f9, type: 3}
   description: Unlocks Blood Area Weapon for GamePlay.
   cost: 1

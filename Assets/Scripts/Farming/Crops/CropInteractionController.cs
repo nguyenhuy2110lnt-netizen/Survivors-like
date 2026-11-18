@@ -16,11 +16,13 @@ public sealed class CropInteractionController : MonoBehaviour
     [SerializeField] private CropManager cropManager;
     [SerializeField] private ItemDropController itemDropController;
     [SerializeField] private Camera gameplayCamera;
+    [SerializeField] private ToolData wateringCanTool;
     [SerializeField] private CropData[] cropTypes = System.Array.Empty<CropData>();
 
     [Header("Interaction")]
     [SerializeField, Min(0f)] private float plantingRange = 1.5f;
     [SerializeField, Min(0f)] private float harvestRange = 1.5f;
+    [SerializeField, Min(0f)] private float wateringRange = 1.5f;
     [SerializeField] private bool debugLogging;
 
     private readonly List<WorldItem> pendingRewards = new List<WorldItem>(4);
@@ -53,8 +55,10 @@ public sealed class CropInteractionController : MonoBehaviour
         soilManager.SetPlantingPreviewVisible(canShowPlantPreview);
 
         Mouse mouse = Mouse.current;
-        bool hoeActionActive = player.StateMachine != null && player.StateMachine.CurrentState == player.HoeState;
-        if (mouse == null || hotbar.IsDragging || hotbar.InteractionLocked || hoeActionActive ||
+        PlayerState currentState = player.StateMachine != null ? player.StateMachine.CurrentState : null;
+        bool toolActionActive = currentState == player.HoeState || currentState == player.AxeState ||
+                                currentState == player.WaterState;
+        if (mouse == null || hotbar.IsDragging || hotbar.InteractionLocked || toolActionActive ||
             (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) ||
             !TryGetMouseCell(mouse.position.ReadValue(), out Vector3Int cell))
         {
@@ -74,11 +78,20 @@ public sealed class CropInteractionController : MonoBehaviour
         // remain occupied, so the same click cannot plant over them.
         if (cropManager.TryGetCrop(cell, out CropInstance crop))
         {
+            if (wateringCanTool != null && hotbar.SelectedTool == wateringCanTool)
+            {
+                if (crop.NeedsWater && IsWithinRange(cell, wateringRange))
+                    TryStartWatering(crop);
+                return;
+            }
+
             if (IsWithinRange(cell, harvestRange))
                 TryHarvest(crop);
             return;
         }
 
+        if (wateringCanTool != null && hotbar.SelectedTool == wateringCanTool)
+            return;
         if (selectedCrop == null)
             return;
         if (!FarmSkillAccess.RequireLearned(FarmSkillIds.Farming))
@@ -154,6 +167,17 @@ public sealed class CropInteractionController : MonoBehaviour
         pendingRewards.Clear();
         if (debugLogging)
             Debug.Log($"Harvested {cropName} x{quantity}.", this);
+    }
+
+    private void TryStartWatering(CropInstance crop)
+    {
+        if (crop == null || !crop.NeedsWater || wateringCanTool == null ||
+            hotbar == null || hotbar.SelectedTool != wateringCanTool || player == null)
+            return;
+
+        hotbar.SetInteractionLocked(true);
+        if (!player.TryStartWater(crop, hotbar, wateringCanTool))
+            hotbar.SetInteractionLocked(false);
     }
 
     private void DiscardPendingRewards()

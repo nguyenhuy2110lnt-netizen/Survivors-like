@@ -8,6 +8,7 @@ public class Player : MonoBehaviour
     public PlayerMoveState MoveState { get; private set; }
     public PlayerHoeState HoeState { get; private set; }
     public PlayerAxeState AxeState { get; private set; }
+    public PlayerWaterState WaterState { get; private set; }
 
     public Animator Anim { get; private set; }
     public PlayerInputHandler InputHandler { get; private set; }
@@ -58,6 +59,7 @@ public class Player : MonoBehaviour
         MoveState = new PlayerMoveState(this, StateMachine, playerData);
         HoeState = new PlayerHoeState(this, StateMachine, playerData);
         AxeState = new PlayerAxeState(this, StateMachine, playerData);
+        WaterState = new PlayerWaterState(this, StateMachine, playerData);
 
         farmSkillProgress = GetComponent<FarmSkillProgress>();
         if (farmSkillProgress == null)
@@ -135,7 +137,8 @@ public class Player : MonoBehaviour
     public bool TryStartHoe(HoeDirection direction)
     {
         if (HoeState == null || StateMachine == null || StateMachine.CurrentState == null ||
-            StateMachine.CurrentState == HoeState || Anim == null)
+            StateMachine.CurrentState == HoeState || StateMachine.CurrentState == AxeState ||
+            StateMachine.CurrentState == WaterState || Anim == null)
             return false;
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Famer" &&
             !FarmSkillAccess.RequireLearned(FarmSkillIds.Hoe))
@@ -150,6 +153,7 @@ public class Player : MonoBehaviour
     {
         if (AxeState == null || StateMachine == null || StateMachine.CurrentState == null ||
             StateMachine.CurrentState == AxeState || StateMachine.CurrentState == HoeState ||
+            StateMachine.CurrentState == WaterState ||
             Anim == null || (Health != null && Health.IsDead))
             return false;
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "Famer" &&
@@ -158,6 +162,36 @@ public class Player : MonoBehaviour
 
         AxeState.SetDirection(direction);
         StateMachine.ChangeState(AxeState);
+        return true;
+    }
+
+    public bool TryStartWater(
+        CropInstance crop,
+        ToolHotbarManager wateringHotbar,
+        ToolData wateringCanTool)
+    {
+        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "Famer" ||
+            crop == null || !crop.NeedsWater || wateringHotbar == null ||
+            wateringHotbar.Role != ToolHotbarManager.HotbarRole.Farm || wateringCanTool == null ||
+            wateringHotbar.SelectedTool != wateringCanTool ||
+            StateMachine == null || Anim == null || (Health != null && Health.IsDead) ||
+            (StateMachine.CurrentState != IdleState && StateMachine.CurrentState != MoveState))
+        {
+            return false;
+        }
+
+        Vector2 facing = InputHandler != null ? InputHandler.FacingDirection : Vector2.down;
+        if (facing.sqrMagnitude <= 0.001f)
+            facing = Vector2.down;
+
+        HoeDirection direction;
+        if (Mathf.Abs(facing.x) > Mathf.Abs(facing.y))
+            direction = facing.x < 0f ? HoeDirection.Left : HoeDirection.Right;
+        else
+            direction = facing.y < 0f ? HoeDirection.Down : HoeDirection.Up;
+
+        WaterState.Prepare(crop, wateringHotbar, direction);
+        StateMachine.ChangeState(WaterState);
         return true;
     }
 }

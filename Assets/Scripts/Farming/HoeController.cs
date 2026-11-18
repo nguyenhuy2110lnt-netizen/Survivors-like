@@ -53,7 +53,9 @@ public sealed class HoeController : MonoBehaviour
         Vector3Int cellPosition = soilManager.WorldToCell(worldPosition);
         bool cellIsInRange = IsWithinHoeRange(cellPosition);
         bool actionIsAvailable = !hasPendingCell && player != null && player.StateMachine != null &&
-                                 player.StateMachine.CurrentState != player.HoeState;
+                                 player.StateMachine.CurrentState != player.HoeState &&
+                                 player.StateMachine.CurrentState != player.AxeState &&
+                                 player.StateMachine.CurrentState != player.WaterState;
         bool cellCanBeHoed = actionIsAvailable && cellIsInRange && soilManager.CanTill(cellPosition);
         if (cellCanBeHoed)
             soilManager.ShowHoverPreview(cellPosition);

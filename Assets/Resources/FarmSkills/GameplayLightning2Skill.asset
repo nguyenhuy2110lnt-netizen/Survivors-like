@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FarmSkillData
   skillId: gameplay_lightning2
   skillName: Lightning 2 Weapon
-  icon: {fileID: -4111964075149863302, guid: 2a8606714d51b1a41a407728468c0ec0, type: 3}
+  icon: {fileID: 344307399868531090, guid: 2a8606714d51b1a41a407728468c0ec0, type: 3}
   description: Unlocks Lightning 2 Weapon for GamePlay.
   cost: 1

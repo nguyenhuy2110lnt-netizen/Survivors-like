@@ -20889,7 +20889,7 @@ PrefabInstance:
     - target: {fileID: 1768310088217008000, guid: f8c7d07005cabc346b62c3eadcf6264b, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: -1633096264012679235, guid: 3fdc84d5b32e2d54396d2975ec4abd71, type: 3}
+      objectReference: {fileID: -4666083761564783621, guid: 70bc9a562d3fac94abc8d41c05e3f1f9, type: 3}
     - target: {fileID: 1768310088217008000, guid: f8c7d07005cabc346b62c3eadcf6264b, type: 3}
       propertyPath: m_Color.b
       value: 1
@@ -59074,11 +59074,13 @@ MonoBehaviour:
   cropManager: {fileID: 2200000001}
   itemDropController: {fileID: 880000000000001010}
   gameplayCamera: {fileID: 519420031}
+  wateringCanTool: {fileID: 11400000, guid: b81cfba29e1a46c7ab140253882ba3bf, type: 2}
   cropTypes:
   - {fileID: 11400000, guid: a3e240465a554b9c84c51fe7434fe9e2, type: 2}
   - {fileID: 11400000, guid: d5cb864948504cf291a8c7e66dbb5946, type: 2}
   plantingRange: 1.5
   harvestRange: 1.5
+  wateringRange: 1.5
   debugLogging: 0
 --- !u!114 &2200000003
 MonoBehaviour:

@@ -37,7 +37,8 @@ public sealed class AxeController : MonoBehaviour, IPlayerDeathHandler
             player = Player.Instance;
         if (player == null || player != Player.Instance || player.Health == null || player.Health.IsDead ||
             player.StateMachine == null || player.StateMachine.CurrentState == player.HoeState ||
-            player.StateMachine.CurrentState == player.AxeState)
+            player.StateMachine.CurrentState == player.AxeState ||
+            player.StateMachine.CurrentState == player.WaterState)
             return;
 
         Mouse mouse = Mouse.current;
