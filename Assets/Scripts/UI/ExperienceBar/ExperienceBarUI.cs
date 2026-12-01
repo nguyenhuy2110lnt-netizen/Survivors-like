@@ -48,7 +48,7 @@ public class ExperienceBarUI : MonoBehaviour
 
         if (levelText != null)
         {
-            levelText.text = $"Level {playerExperience.Level}";
+            levelText.text = $"Level {playerExperience.Level - 1}";
         }
     }
 }

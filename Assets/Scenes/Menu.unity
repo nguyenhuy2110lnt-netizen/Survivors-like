@@ -400,6 +400,7 @@ GameObject:
   - component: {fileID: 1605939561}
   - component: {fileID: 1605939560}
   - component: {fileID: 1605939559}
+  - component: {fileID: 1976001001}
   m_Layer: 5
   m_Name: MenuCanvas
   m_TagString: Untagged
@@ -548,7 +549,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Button
+  m_text: Quit
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 922590c934f612b4c83bd619d32b17ea, type: 2}
   m_sharedMaterial: {fileID: -1403562940969959104, guid: 922590c934f612b4c83bd619d32b17ea, type: 2}
@@ -640,6 +641,7 @@ GameObject:
   - component: {fileID: 1694599434}
   - component: {fileID: 1694599433}
   - component: {fileID: 1694599432}
+  - component: {fileID: 1976001003}
   m_Layer: 5
   m_Name: QuitButton
   m_TagString: Untagged
@@ -900,6 +902,56 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1842884092}
   m_CullTransparentMesh: 1
+--- !u!114 &1976001001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1605939558}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1e2f6d6b2284f069d2f1cf0c6a4ea35, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playButton: {fileID: 2131402709}
+  quitButton: {fileID: 1694599432}
+--- !u!114 &1976001002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2131402707}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fa052e8c2d84d4dbb3df7ee9cefb3a9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  hoverScale: 1.12
+  pressedScale: 1.04
+  bounceOvershoot: 0.02
+  scaleInDuration: 0.08
+  scaleSettleDuration: 0.1
+  scaleOutDuration: 0.12
+--- !u!114 &1976001003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1694599430}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7fa052e8c2d84d4dbb3df7ee9cefb3a9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  hoverScale: 1.12
+  pressedScale: 1.04
+  bounceOvershoot: 0.02
+  scaleInDuration: 0.08
+  scaleSettleDuration: 0.1
+  scaleOutDuration: 0.12
 --- !u!1 &2025024705
 GameObject:
   m_ObjectHideFlags: 0
@@ -957,7 +1009,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Button
+  m_text: Play
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 922590c934f612b4c83bd619d32b17ea, type: 2}
   m_sharedMaterial: {fileID: -1403562940969959104, guid: 922590c934f612b4c83bd619d32b17ea, type: 2}
@@ -1049,6 +1101,7 @@ GameObject:
   - component: {fileID: 2131402711}
   - component: {fileID: 2131402710}
   - component: {fileID: 2131402709}
+  - component: {fileID: 1976001002}
   m_Layer: 5
   m_Name: PlayButton
   m_TagString: Untagged
