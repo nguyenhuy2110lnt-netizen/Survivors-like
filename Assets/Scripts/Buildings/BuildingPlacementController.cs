@@ -192,6 +192,10 @@ public sealed class BuildingPlacementController : MonoBehaviour
                 bool placed = ConfirmPlacement();
                 LogPlacementDiagnostic($"ConfirmPlacement returned {placed} for '{confirmedBuildingName}' at cell {anchorCell}.");
             }
+            else if (positionValid && !materialsAvailable)
+            {
+                GameSfxPlayer.PlayInsufficientMaterials();
+            }
         }
     }
 
@@ -503,6 +507,8 @@ public sealed class BuildingPlacementController : MonoBehaviour
 
         LogPlacementDiagnostic($"Placement completed for '{dataBeingPlaced.BuildingName}' at cell {cellBeingPlaced} using sprite '{(expectedSprite != null ? expectedSprite.name : "<none>")}'.");
 
+        GameSfxPlayer.PlayBuildingPlace();
+
         // All placeable parts follow the same one-shot/repeat placement policy.
         if (returnToNormalAfterPlacement)
         {
@@ -583,7 +589,10 @@ public sealed class BuildingPlacementController : MonoBehaviour
             if (ownedAmount < materialAmounts[i])
             {
                 if (reportFailures)
+                {
+                    GameSfxPlayer.PlayInsufficientMaterials();
                     Debug.LogWarning($"Cannot place '{data.BuildingName}': not enough {materialItems[i].ItemName} ({ownedAmount}/{materialAmounts[i]}).", data);
+                }
                 return false;
             }
         }
@@ -601,6 +610,7 @@ public sealed class BuildingPlacementController : MonoBehaviour
         if (hotbar != null && hotbar.TryConsumeItems(materialItems, materialAmounts))
             return true;
 
+        GameSfxPlayer.PlayInsufficientMaterials();
         Debug.LogWarning("Building placement was cancelled because the required materials could not be consumed from the inventory.", this);
         return false;
     }
@@ -842,6 +852,7 @@ public sealed class BuildingPlacementController : MonoBehaviour
 
             target.gameObject.SetActive(false);
             Destroy(target.gameObject);
+            GameSfxPlayer.PlayBuildingDemolish();
             if (BuildingPartRules.IsStructural(kind))
                 RefreshAutomaticWallVariants();
             RefundBuildingMaterials(data, consumedMaterials, refundPosition);
@@ -857,6 +868,7 @@ public sealed class BuildingPlacementController : MonoBehaviour
             Vector3 refundPosition = buildingFloorTilemap.GetCellCenterWorld(clickedCell);
             bool materialsWereConsumed = consumedFloorCells.Remove(clickedCell);
             buildingFloorTilemap.SetTile(clickedCell, null);
+            GameSfxPlayer.PlayBuildingDemolish();
             if (materialsWereConsumed)
                 RefundBuildingMaterials(floorData,
                     floorData != null ? floorData.CraftingRequirements : null, refundPosition);

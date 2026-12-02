@@ -74,7 +74,8 @@ public sealed class HoeController : MonoBehaviour
             return;
 
         impactApplied = true;
-        soilManager?.Till(pendingCell);
+        if (soilManager != null && soilManager.Till(pendingCell))
+            GameSfxPlayer.PlayHoeImpact();
     }
 
     public void OnHoeAnimationComplete()

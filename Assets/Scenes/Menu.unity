@@ -916,6 +916,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   playButton: {fileID: 2131402709}
   quitButton: {fileID: 1694599432}
+  buttonClickSound: {fileID: 8300000, guid: 649add8ee4564c9ea26b5fc8899a040a, type: 3}
 --- !u!114 &1976001002
 MonoBehaviour:
   m_ObjectHideFlags: 0

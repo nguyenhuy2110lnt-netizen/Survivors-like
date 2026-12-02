@@ -106,6 +106,9 @@ public sealed class ItemPickupController : MonoBehaviour
 
     private void OnPickupCompleted(WorldItem item, bool added)
     {
+        if (added)
+            GameSfxPlayer.PlayItemPickup();
+
         if (item != null)
         {
             activePickups.Remove(item);

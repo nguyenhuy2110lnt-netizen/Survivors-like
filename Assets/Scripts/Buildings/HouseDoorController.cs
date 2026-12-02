@@ -158,6 +158,11 @@ public sealed class HouseDoorController : MonoBehaviour
             return;
 
         bool targetOpen = animationRoutine != null ? !animationTargetOpen : !isOpen;
+        if (targetOpen)
+            GameSfxPlayer.PlayDoorOpen();
+        else
+            GameSfxPlayer.PlayDoorClose();
+
         StartDoorAnimation(targetOpen);
     }
 

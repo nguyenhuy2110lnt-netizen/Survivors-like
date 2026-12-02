@@ -372,11 +372,17 @@ public sealed class FarmSkillBoardController : MonoBehaviour
 
     private void ShowFarmTab()
     {
+        if (selectedTab != BoardTab.Farm)
+            GameSfxPlayer.PlaySkillTabSwitch();
+
         SetTab(BoardTab.Farm);
     }
 
     private void ShowGamePlayTab()
     {
+        if (selectedTab != BoardTab.GamePlay)
+            GameSfxPlayer.PlaySkillTabSwitch();
+
         SetTab(BoardTab.GamePlay);
     }
 
@@ -405,6 +411,7 @@ public sealed class FarmSkillBoardController : MonoBehaviour
 
     private void SelectSkill(BoardTab tab, int index)
     {
+        GameSfxPlayer.PlaySkillSelect();
         selectedTab = tab;
         if (tab == BoardTab.Farm)
             selectedFarmIndex = Mathf.Clamp(index, 0, FarmSkillIds.FarmOrder.Length - 1);
@@ -527,7 +534,9 @@ public sealed class FarmSkillBoardController : MonoBehaviour
             return;
 
         FarmSkillProgress.LearnResult result = progress.TryLearn(selectedSkill);
-        if (result == FarmSkillProgress.LearnResult.NotEnoughPoints)
+        if (result == FarmSkillProgress.LearnResult.Learned)
+            GameSfxPlayer.PlaySkillLearn();
+        else if (result == FarmSkillProgress.LearnResult.NotEnoughPoints)
             FarmSkillNotificationUI.Show("Not enough Skill Points!");
         RefreshAll();
     }

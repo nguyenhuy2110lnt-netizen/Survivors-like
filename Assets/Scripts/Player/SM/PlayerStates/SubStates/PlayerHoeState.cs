@@ -167,7 +167,10 @@ public sealed class PlayerWaterState : PlayerState
     {
         base.Exit();
         if (waterOnExit && targetCrop != null)
-            targetCrop.TryWater();
+        {
+            if (targetCrop.TryWater())
+                GameSfxPlayer.PlayWatering();
+        }
 
         if (wateringHotbar != null && (player.Health == null || !player.Health.IsDead))
             wateringHotbar.SetInteractionLocked(false);

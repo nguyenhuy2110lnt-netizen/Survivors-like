@@ -46,6 +46,7 @@ public class MenuTele : MonoBehaviour
             return;
 
         transitionRequested = true;
+        GameSfxPlayer.PlayTeleportStart();
         SetUIActive(false);
         SceneTransitionFlow.EnterGameplay(sceneToLoad, OnGameplayTransitionCompleted);
     }
@@ -54,7 +55,10 @@ public class MenuTele : MonoBehaviour
     public void OnClickExit()
     {
         if (!transitionRequested)
+        {
+            GameSfxPlayer.PlayTeleportExit();
             SetUIActive(false);
+        }
     }
 
     private void OnGameplayTransitionCompleted(bool succeeded)

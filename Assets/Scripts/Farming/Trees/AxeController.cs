@@ -62,7 +62,8 @@ public sealed class AxeController : MonoBehaviour, IPlayerDeathHandler
 
         impactAttempted = true;
         FarmTreeInstance target = FindTreeInFacingDirection(pendingDirection);
-        target?.TryApplyAxeHit();
+        if (target != null && target.TryApplyAxeHit())
+            GameSfxPlayer.PlayTreeChop();
     }
 
     public void OnAxeAnimationComplete()

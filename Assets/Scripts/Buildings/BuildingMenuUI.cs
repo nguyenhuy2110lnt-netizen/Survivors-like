@@ -62,7 +62,8 @@ public sealed class BuildingMenuUI : MonoBehaviour
         HideTooltip();
         if (placementController == null)
             placementController = BuildingPlacementController.Instance;
-        placementController?.BeginPlacement(data);
+        if (placementController != null && placementController.BeginPlacement(data))
+            GameSfxPlayer.PlayBuildingSelect();
     }
 
     public void ShowTooltip(BuildingData data, RectTransform sourceSlot)

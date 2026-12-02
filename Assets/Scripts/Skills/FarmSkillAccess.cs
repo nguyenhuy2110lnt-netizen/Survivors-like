@@ -31,6 +31,7 @@ public static class FarmSkillAccess
         if (IsLearned(skillId))
             return true;
 
+        GameSfxPlayer.PlaySkillLocked();
         string skillName = FarmSkillIds.GetDisplayName(skillId);
         FarmSkillNotificationUI.Show($"You need to learn {skillName} Skill first!");
         return false;

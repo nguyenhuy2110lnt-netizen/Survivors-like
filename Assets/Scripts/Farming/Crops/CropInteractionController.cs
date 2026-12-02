@@ -116,6 +116,8 @@ public sealed class CropInteractionController : MonoBehaviour
             return;
         }
 
+        GameSfxPlayer.PlaySeedPlant();
+
         if (debugLogging)
             Debug.Log($"Planted {cropData.CropName} at {crop.PlantedCell}.", crop);
         soilManager.ClearHoverPreview();
@@ -165,6 +167,8 @@ public sealed class CropInteractionController : MonoBehaviour
         }
 
         pendingRewards.Clear();
+        GameSfxPlayer.PlayHarvest();
+
         if (debugLogging)
             Debug.Log($"Harvested {cropName} x{quantity}.", this);
     }
