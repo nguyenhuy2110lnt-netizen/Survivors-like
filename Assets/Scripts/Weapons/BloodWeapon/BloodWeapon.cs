@@ -109,6 +109,7 @@ public class BloodWeapon : MonoBehaviour, IPlayerDeathHandler
             return;
         }
 
+        GameSfxPlayer.PlayBloodWeaponShot();
         projectile.Initialize(target, target.transform.position, this);
     }
 

@@ -69,6 +69,7 @@ public class SwordSlash : MonoBehaviour
             return;
 
         damageEventRaised = true;
+        GameSfxPlayer.PlaySwordSlash();
         attackGroup.ApplyImpact(this);
     }
 

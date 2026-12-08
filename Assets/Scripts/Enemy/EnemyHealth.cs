@@ -93,6 +93,7 @@ public class EnemyHealth : MonoBehaviour
             return;
 
         isDead = true;
+        GameSfxPlayer.PlayEnemyDeath();
         DropItems();
 
         if (Player.Instance != null)

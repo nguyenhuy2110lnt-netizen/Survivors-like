@@ -100,6 +100,8 @@ public class LevelUpManager : MonoBehaviour
 
     private void HandleLevelUp(int newLevel)
     {
+        GameSfxPlayer.PlayPlayerLevelUp();
+
         if (isShowingChoices)
         {
             pendingLevelUps++;
@@ -203,6 +205,7 @@ public class LevelUpManager : MonoBehaviour
         if (!playerUpgradeStats.TryApplyUpgrade(selectedUpgrade))
             return;
 
+        GameSfxPlayer.PlayUpgradeChoice();
         FinishSelection();
     }
 

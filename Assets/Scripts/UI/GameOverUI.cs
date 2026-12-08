@@ -101,6 +101,7 @@ public class GameOverUI : MonoBehaviour
         if (returnToFarmButton != null)
             returnToFarmButton.interactable = false;
 
+        GameSfxPlayer.PlayBackToFarm();
         Time.timeScale = 1f;
         SceneTransitionFlow.ReturnToFarm(HandleFarmTransitionCompleted);
     }

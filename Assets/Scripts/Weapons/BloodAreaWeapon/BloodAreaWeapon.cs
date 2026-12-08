@@ -195,6 +195,7 @@ public class BloodAreaWeapon : MonoBehaviour, IPlayerDeathHandler
             bloodAreaWeaponData.overlapCheckInterval);
 
         activeAreas.Add(effect);
+        GameSfxPlayer.PlayBloodAreaCast();
         LogDebug($"Spawned and initialized '{effect.name}' at {effect.transform.position}; " +
                  $"active areas={activeAreas.Count}/{GetMaxActiveAreas()}.");
     }

@@ -130,6 +130,7 @@ public class LightningWeapon : MonoBehaviour, IPlayerDeathHandler
                     GetEffectDuration());
             }
 
+            GameSfxPlayer.PlayLightningStrike();
             hitEnemies.Add(nextTarget);
             float damage = GetDamage() *
                            Mathf.Pow(1f - GetDamageReductionPerJump(), targetsHit);

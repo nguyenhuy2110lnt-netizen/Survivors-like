@@ -112,6 +112,7 @@ public class Lightning2Weapon : MonoBehaviour, IPlayerDeathHandler
                 GetDamage(),
                 GetImpactRadius(),
                 enemyLayer);
+            GameSfxPlayer.PlayLightning2Impact();
 
             if (i + 1 >= strikeCount || strikeInterval <= 0f)
                 continue;

@@ -81,6 +81,7 @@ public class PlayerHealth : MonoBehaviour
             currentHealth = 0;
             IsDead = true;
 
+            GameSfxPlayer.PlayPlayerDeath();
             Debug.Log("Player Dead");
             StopPlayerGameplay();
             Died?.Invoke();

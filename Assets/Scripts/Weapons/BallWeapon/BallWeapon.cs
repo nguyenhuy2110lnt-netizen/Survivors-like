@@ -91,6 +91,8 @@ public class BallWeapon : MonoBehaviour, IPlayerDeathHandler
         if (target == null)
             return;
 
+        GameSfxPlayer.PlayBallWeaponShot();
+
         Vector2 direction =
             ((Vector2)target.transform.position -
              (Vector2)transform.position).normalized;

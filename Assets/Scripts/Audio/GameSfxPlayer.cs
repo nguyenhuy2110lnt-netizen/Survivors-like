@@ -20,6 +20,18 @@ public static class GameSfxPlayer
     private const string DoorCloseResource = "SoundEffects/DoorClose";
     private const string TeleportStartResource = "SoundEffects/TeleportStart";
     private const string TeleportExitResource = "SoundEffects/TeleportExit";
+    private const string AreaWeaponPulseResource = "SoundEffects/AreaWeaponPulse";
+    private const string EnemyDeathResource = "SoundEffects/EnemyDeath";
+    private const string BallWeaponShotResource = "SoundEffects/BallWeaponShot";
+    private const string BloodWeaponShotResource = "SoundEffects/BloodWeaponShot";
+    private const string LightningStrikeResource = "SoundEffects/LightningStrike";
+    private const string Lightning2ImpactResource = "SoundEffects/Lightning2Impact";
+    private const string SwordSlashResource = "SoundEffects/SwordSlash";
+    private const string BloodAreaCastResource = "SoundEffects/BloodAreaCast";
+    private const string PlayerLevelUpResource = "SoundEffects/PlayerLevelUp";
+    private const string UpgradeChoiceResource = "SoundEffects/UpgradeChoice";
+    private const string PlayerDeathResource = "SoundEffects/PlayerDeath";
+    private const string BackToFarmResource = "SoundEffects/BackToFarm";
 
     private static AudioClip skillLearnClip;
     private static AudioClip skillTabSwitchClip;
@@ -39,6 +51,18 @@ public static class GameSfxPlayer
     private static AudioClip doorCloseClip;
     private static AudioClip teleportStartClip;
     private static AudioClip teleportExitClip;
+    private static AudioClip areaWeaponPulseClip;
+    private static AudioClip enemyDeathClip;
+    private static AudioClip ballWeaponShotClip;
+    private static AudioClip bloodWeaponShotClip;
+    private static AudioClip lightningStrikeClip;
+    private static AudioClip lightning2ImpactClip;
+    private static AudioClip swordSlashClip;
+    private static AudioClip bloodAreaCastClip;
+    private static AudioClip playerLevelUpClip;
+    private static AudioClip upgradeChoiceClip;
+    private static AudioClip playerDeathClip;
+    private static AudioClip backToFarmClip;
     private static AudioSource sharedAudioSource;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -80,6 +104,30 @@ public static class GameSfxPlayer
             teleportStartClip = Resources.Load<AudioClip>(TeleportStartResource);
         if (teleportExitClip == null)
             teleportExitClip = Resources.Load<AudioClip>(TeleportExitResource);
+        if (areaWeaponPulseClip == null)
+            areaWeaponPulseClip = Resources.Load<AudioClip>(AreaWeaponPulseResource);
+        if (enemyDeathClip == null)
+            enemyDeathClip = Resources.Load<AudioClip>(EnemyDeathResource);
+        if (ballWeaponShotClip == null)
+            ballWeaponShotClip = Resources.Load<AudioClip>(BallWeaponShotResource);
+        if (bloodWeaponShotClip == null)
+            bloodWeaponShotClip = Resources.Load<AudioClip>(BloodWeaponShotResource);
+        if (lightningStrikeClip == null)
+            lightningStrikeClip = Resources.Load<AudioClip>(LightningStrikeResource);
+        if (lightning2ImpactClip == null)
+            lightning2ImpactClip = Resources.Load<AudioClip>(Lightning2ImpactResource);
+        if (swordSlashClip == null)
+            swordSlashClip = Resources.Load<AudioClip>(SwordSlashResource);
+        if (bloodAreaCastClip == null)
+            bloodAreaCastClip = Resources.Load<AudioClip>(BloodAreaCastResource);
+        if (playerLevelUpClip == null)
+            playerLevelUpClip = Resources.Load<AudioClip>(PlayerLevelUpResource);
+        if (upgradeChoiceClip == null)
+            upgradeChoiceClip = Resources.Load<AudioClip>(UpgradeChoiceResource);
+        if (playerDeathClip == null)
+            playerDeathClip = Resources.Load<AudioClip>(PlayerDeathResource);
+        if (backToFarmClip == null)
+            backToFarmClip = Resources.Load<AudioClip>(BackToFarmResource);
 
         if (sharedAudioSource != null)
             return;
@@ -181,6 +229,66 @@ public static class GameSfxPlayer
     public static void PlayTeleportExit()
     {
         Play(teleportExitClip, 0.6f);
+    }
+
+    public static void PlayAreaWeaponPulse()
+    {
+        Play(areaWeaponPulseClip, 0.7f);
+    }
+
+    public static void PlayEnemyDeath()
+    {
+        Play(enemyDeathClip, 0.75f);
+    }
+
+    public static void PlayBallWeaponShot()
+    {
+        Play(ballWeaponShotClip, 0.65f);
+    }
+
+    public static void PlayBloodWeaponShot()
+    {
+        Play(bloodWeaponShotClip, 0.65f);
+    }
+
+    public static void PlayLightningStrike()
+    {
+        Play(lightningStrikeClip, 0.55f);
+    }
+
+    public static void PlayLightning2Impact()
+    {
+        Play(lightning2ImpactClip, 0.58f);
+    }
+
+    public static void PlaySwordSlash()
+    {
+        Play(swordSlashClip, 0.5f);
+    }
+
+    public static void PlayBloodAreaCast()
+    {
+        Play(bloodAreaCastClip, 0.5f);
+    }
+
+    public static void PlayPlayerLevelUp()
+    {
+        Play(playerLevelUpClip, 0.75f);
+    }
+
+    public static void PlayUpgradeChoice()
+    {
+        Play(upgradeChoiceClip, 0.6f);
+    }
+
+    public static void PlayPlayerDeath()
+    {
+        Play(playerDeathClip, 0.8f);
+    }
+
+    public static void PlayBackToFarm()
+    {
+        Play(backToFarmClip, 0.65f);
     }
 
     private static void Play(AudioClip clip, float volume)

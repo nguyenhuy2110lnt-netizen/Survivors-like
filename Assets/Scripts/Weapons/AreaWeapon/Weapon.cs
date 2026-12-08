@@ -37,12 +37,15 @@ public class Weapon : MonoBehaviour, IPlayerDeathHandler
         if (!IsPlayerAlive() || areaWeaponPrefab == null)
             return;
 
-        Instantiate(
+        GameObject areaEffect = Instantiate(
             areaWeaponPrefab,
             transform.position,
             Quaternion.identity,
             transform
         );
+
+        if (areaEffect != null)
+            GameSfxPlayer.PlayAreaWeaponPulse();
     }
 
     public void StopForPlayerDeath()
