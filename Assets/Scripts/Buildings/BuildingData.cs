@@ -61,8 +61,13 @@ public sealed class BuildingData : ScriptableObject
     [Header("Placement")]
     [SerializeField] private Vector2Int placementSize = Vector2Int.one;
     [SerializeField] private bool requireWalkableGround = true;
+    [SerializeField] private bool requireWallSurface;
     [SerializeField] private bool allowOnFarmCells;
     [SerializeField] private bool avoidBlockingColliders = true;
+    [Tooltip("Enable a solid collider for placed furniture that should block the player.")]
+    [SerializeField] private bool blocksMovement;
+    [Tooltip("Render this decoration on the ground, underneath the player.")]
+    [SerializeField] private bool renderOnGround;
 
     [Header("Crafting Requirements")]
     [SerializeField] private BuildingMaterialRequirement[] craftingRequirements =
@@ -82,8 +87,11 @@ public sealed class BuildingData : ScriptableObject
     public DoorInteractionPrompt DoorInteractionPromptPrefab => doorInteractionPromptPrefab;
     public Vector2Int PlacementSize => new Vector2Int(Mathf.Max(1, placementSize.x), Mathf.Max(1, placementSize.y));
     public bool RequireWalkableGround => requireWalkableGround;
+    public bool RequireWallSurface => requireWallSurface;
     public bool AllowOnFarmCells => allowOnFarmCells;
     public bool AvoidBlockingColliders => avoidBlockingColliders;
+    public bool BlocksMovement => blocksMovement;
+    public bool RenderOnGround => renderOnGround;
     public BuildingMaterialRequirement[] CraftingRequirements => craftingRequirements ?? Array.Empty<BuildingMaterialRequirement>();
     public int VariantCount => SpriteVariants.Length > 0 ? SpriteVariants.Length : 1;
 

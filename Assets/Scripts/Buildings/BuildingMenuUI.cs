@@ -48,6 +48,55 @@ public sealed class BuildingMenuUI : MonoBehaviour
         // OnEnable order between scene objects is not guaranteed. Re-resolve
         // after every active object's Awake/OnEnable has registered its role.
         SubscribeToInventory();
+        PopulateFurnitureSlots();
+    }
+
+    private void PopulateFurnitureSlots()
+    {
+        BuildingData[] furniture = Resources.LoadAll<BuildingData>("Buildings/Furniture");
+        if (furniture == null || furniture.Length == 0)
+            return;
+
+        Transform slotsContainer = transform.Find("BuildingScrollView/Viewport/Content");
+        if (slotsContainer == null)
+        {
+            Debug.LogError("BuildingMenuUI could not find BuildingScrollView/Viewport/Content for furniture slots.", this);
+            return;
+        }
+
+        BuildingSlotUI[] existingSlots = slotsContainer.GetComponentsInChildren<BuildingSlotUI>(true);
+        if (existingSlots.Length == 0)
+        {
+            Debug.LogError("BuildingMenuUI cannot create furniture slots because the existing BuildingSlot template is missing.", this);
+            return;
+        }
+
+        System.Array.Sort(furniture, (left, right) =>
+            string.CompareOrdinal(left != null ? left.BuildingId : string.Empty,
+                                  right != null ? right.BuildingId : string.Empty));
+
+        GameObject slotTemplate = existingSlots[0].gameObject;
+        for (int i = 0; i < furniture.Length; i++)
+        {
+            BuildingData data = furniture[i];
+            if (data == null || !data.IsValid)
+            {
+                Debug.LogWarning("BuildingMenuUI skipped an invalid Basic Furniture BuildingData asset.", this);
+                continue;
+            }
+
+            GameObject slotObject = Instantiate(slotTemplate, slotsContainer, false);
+            slotObject.name = $"BuildingSlot_{data.BuildingId}";
+            BuildingSlotUI slot = slotObject.GetComponent<BuildingSlotUI>();
+            if (slot == null)
+            {
+                Debug.LogError($"BuildingMenuUI could not configure the generated slot for '{data.BuildingName}'.", slotObject);
+                Destroy(slotObject);
+                continue;
+            }
+
+            slot.Configure(data);
+        }
     }
 
     private void OnDisable()

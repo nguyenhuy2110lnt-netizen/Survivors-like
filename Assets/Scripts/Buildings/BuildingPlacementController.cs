@@ -686,6 +686,14 @@ public sealed class BuildingPlacementController : MonoBehaviour
                     return false;
                 }
 
+                if (data.RequireWallSurface &&
+                    !HasPartAt(cell, BuildingPartKind.Wall) &&
+                    !HasPartAt(cell, BuildingPartKind.Window))
+                {
+                    reason = $"cell {cell} has no wall or window to attach this decoration to";
+                    return false;
+                }
+
                 // A Door is a single interactive structure. It shares the
                 // Wall/Window footprint checks, but never replaces another Door.
                 if (BuildingPartRules.IsStructural(data.PartKind) &&
@@ -732,6 +740,7 @@ public sealed class BuildingPlacementController : MonoBehaviour
 
                 if (data.AvoidBlockingColliders && HasBlockingOverlap(
                         walkableGroundTilemap.GetCellCenterWorld(cell), overlapSize, data.PartKind, cell,
+                        data.RequireWallSurface,
                         out string colliderReason))
                 {
                     reason = colliderReason;
@@ -743,7 +752,13 @@ public sealed class BuildingPlacementController : MonoBehaviour
         return true;
     }
 
-    private bool HasBlockingOverlap(Vector2 center, Vector2 size, BuildingPartKind requestedKind, Vector3Int cell, out string reason)
+    private bool HasBlockingOverlap(
+        Vector2 center,
+        Vector2 size,
+        BuildingPartKind requestedKind,
+        Vector3Int cell,
+        bool mayOverlapWall,
+        out string reason)
     {
         reason = string.Empty;
         Collider2D[] overlaps = Physics2D.OverlapBoxAll(center, size, 0f, blockingLayers.value);
@@ -784,6 +799,8 @@ public sealed class BuildingPlacementController : MonoBehaviour
 
                 if (BuildingPartRules.IsStructural(requestedKind) &&
                     BuildingPartRules.IsReplaceableStructure(piece.PartKind) && piece.Cell == cell)
+                    continue;
+                if (mayOverlapWall && BuildingPartRules.IsWallOrWindow(piece.PartKind) && piece.Cell == cell)
                     continue;
                 reason = $"overlaps '{piece.name}' ({piece.PartKind}) at cell {piece.Cell}";
                 return true;

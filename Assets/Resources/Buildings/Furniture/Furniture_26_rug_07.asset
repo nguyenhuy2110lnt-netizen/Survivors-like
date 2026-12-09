@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18d21177d70c4f2e8a88047670252b10, type: 3}
+  m_Name: Furniture_26_rug_07
+  m_EditorClassIdentifier: Assembly-CSharp::BuildingData
+  buildingId: furniture-26-rug-07
+  buildingName: Rug 7
+  description: "Category: Rug. Place on a walkable map cell."
+  buildingIcon: {fileID: 1914501938, guid: 7f01c7f6988cf0f4a83eb672300309b1, type: 3}
+  buildingPrefab: {fileID: 100000, guid: af072710c42048b9a3ca5e8dcb28a944, type: 3}
+  fadeWithConnectedRoof: 0
+  partKind: 5
+  spriteVariants: []
+  doorAnimationFrames: []
+  doorFrameDuration: 0.09
+  doorInteractionRange: 1.5
+  doorInteractionPromptPrefab: {fileID: 0}
+  placementSize: {x: 1, y: 1}
+  requireWalkableGround: 1
+  requireWallSurface: 0
+  allowOnFarmCells: 0
+  avoidBlockingColliders: 1
+  blocksMovement: 0
+  renderOnGround: 1
+  craftingRequirements:
+  - materialData: {fileID: 11400000, guid: 3a81b6b1d59743f5b5ae897f47118a0d, type: 2}
+    materialName: Wood
+    requiredAmount: 0
+  - materialData: {fileID: 11400000, guid: a11fa090142a4f28a078e70a471cb5a0, type: 2}
+    materialName: Stone
+    requiredAmount: 0

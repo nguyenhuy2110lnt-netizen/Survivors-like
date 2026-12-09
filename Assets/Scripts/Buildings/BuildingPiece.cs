@@ -6,6 +6,9 @@ using UnityEngine;
 [RequireComponent(typeof(BuildingInstance))]
 public sealed class BuildingPiece : MonoBehaviour
 {
+    private const float SolidColliderWidthScale = 0.88f;
+    private const float SolidColliderHeightScale = 0.78f;
+
     [SerializeField] private SpriteRenderer visual;
     [SerializeField] private BoxCollider2D solidCollider;
 
@@ -104,19 +107,25 @@ public sealed class BuildingPiece : MonoBehaviour
             visual.sprite = sprite;
             visual.color = Color.white;
             visual.enabled = sprite != null;
-            visual.sortingOrder = GetSortingOrder(partKind);
-            visual.sortingLayerName = partKind == BuildingPartKind.Roof || partKind == BuildingPartKind.Other
+            bool renderOnGround = data != null && data.RenderOnGround;
+            visual.sortingOrder = renderOnGround ? 3 : GetSortingOrder(partKind);
+            visual.sortingLayerName = renderOnGround
+                ? "Background"
+                : (partKind == BuildingPartKind.Roof || partKind == BuildingPartKind.Other)
                 ? "Objects"
                 : "Background";
         }
 
+        Vector2Int footprint = data != null && data.BlocksMovement
+            ? GetColliderFootprint(data, sprite, cellSize)
+            : Vector2Int.one;
         Vector2 colliderSize = new Vector2(
-            Mathf.Max(0.05f, Mathf.Abs(cellSize.x) * 0.88f),
-            Mathf.Max(0.05f, Mathf.Abs(cellSize.y) * 0.88f));
+            Mathf.Max(0.05f, Mathf.Abs(cellSize.x) * footprint.x * SolidColliderWidthScale),
+            Mathf.Max(0.05f, Mathf.Abs(cellSize.y) * footprint.y * SolidColliderHeightScale));
 
         // A window is a complete wall segment with a window drawn into it,
         // not a non-solid decoration layered over a separate wall.
-        bool solid = BuildingPartRules.IsStructural(partKind);
+        bool solid = BuildingPartRules.IsStructural(partKind) || (data != null && data.BlocksMovement);
         if (solidCollider != null)
         {
             solidCollider.isTrigger = false;
@@ -215,6 +224,24 @@ public sealed class BuildingPiece : MonoBehaviour
             case BuildingPartKind.Other: return 2;
             default: return 0;
         }
+    }
+
+    private static Vector2Int GetColliderFootprint(BuildingData data, Sprite sprite, Vector2 cellSize)
+    {
+        Vector2Int footprint = data != null ? data.PlacementSize : Vector2Int.one;
+        if (data == null || sprite == null)
+            return footprint;
+
+        Vector3 prefabScale = data.BuildingPrefab != null
+            ? data.BuildingPrefab.transform.localScale
+            : Vector3.one;
+        float cellWidth = Mathf.Max(0.0001f, Mathf.Abs(cellSize.x));
+        float cellHeight = Mathf.Max(0.0001f, Mathf.Abs(cellSize.y));
+        int spriteWidth = Mathf.Max(1, Mathf.CeilToInt(
+            sprite.bounds.size.x * Mathf.Abs(prefabScale.x) / cellWidth - 0.001f));
+        int spriteHeight = Mathf.Max(1, Mathf.CeilToInt(
+            sprite.bounds.size.y * Mathf.Abs(prefabScale.y) / cellHeight - 0.001f));
+        return new Vector2Int(Mathf.Max(footprint.x, spriteWidth), Mathf.Max(footprint.y, spriteHeight));
     }
 
 }

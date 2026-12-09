@@ -28,6 +28,13 @@ public sealed class BuildingSlotUI : MonoBehaviour, IPointerClickHandler, IPoint
             menu?.RequestPlacement(buildingData);
     }
 
+    public void Configure(BuildingData data)
+    {
+        CacheReferences();
+        buildingData = data;
+        RefreshIcon();
+    }
+
     public void OnPointerEnter(PointerEventData eventData)
     {
         if (buildingData != null)
