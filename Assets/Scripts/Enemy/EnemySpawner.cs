@@ -16,6 +16,15 @@ public class EnemySpawner : MonoBehaviour
     public List<Wave> waves;
     public int waveNumber;
 
+    [Header("Difficulty Scaling")]
+    [SerializeField, Min(1f)] private float secondsPerDifficultyStep = 60f;
+    [SerializeField, Min(0f)] private float healthIncreasePerStep = 0.15f;
+    [SerializeField, Min(0f)] private float damageIncreasePerStep = 0.08f;
+    [SerializeField, Min(0f)] private float moveSpeedIncreasePerStep = 0.03f;
+    [SerializeField, Min(1f)] private float maximumMoveSpeedMultiplier = 1.5f;
+
+    private float elapsedActiveTime;
+
     [Header("Spawn Points")]
     public Transform topLeft;
     public Transform topRight;
@@ -32,6 +41,8 @@ public class EnemySpawner : MonoBehaviour
         {
             return;
         }
+
+        elapsedActiveTime += Time.deltaTime;
 
         waves[waveNumber].spawnTimer += Time.deltaTime;
 
@@ -62,11 +73,29 @@ public class EnemySpawner : MonoBehaviour
 
     private void SpawnEnemy()
     {
-        Instantiate(
+        GameObject spawnedEnemy = Instantiate(
             waves[waveNumber].enemyPrefab,
             RandomSpawnPoint(),
             Quaternion.identity
         );
+
+        int difficultyStep = Mathf.FloorToInt(
+            elapsedActiveTime / Mathf.Max(1f, secondsPerDifficultyStep)
+        );
+        float healthMultiplier = 1f + difficultyStep * Mathf.Max(0f, healthIncreasePerStep);
+        float damageMultiplier = 1f + difficultyStep * Mathf.Max(0f, damageIncreasePerStep);
+        float moveSpeedMultiplier = Mathf.Min(
+            1f + difficultyStep * Mathf.Max(0f, moveSpeedIncreasePerStep),
+            Mathf.Max(1f, maximumMoveSpeedMultiplier)
+        );
+
+        Enemy enemy = spawnedEnemy.GetComponent<Enemy>();
+        if (enemy != null)
+            enemy.ApplyDifficultyScaling(damageMultiplier, moveSpeedMultiplier);
+
+        EnemyHealth enemyHealth = spawnedEnemy.GetComponent<EnemyHealth>();
+        if (enemyHealth != null)
+            enemyHealth.ApplyHealthMultiplier(healthMultiplier);
 
         waves[waveNumber].spawnedEnemyCount++;
     }

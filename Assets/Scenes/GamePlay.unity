@@ -410,22 +410,22 @@ MonoBehaviour:
   - enemyPrefab: {fileID: 7798373644807426455, guid: a6926e2ad07cbd94189b1e5590b9d22c, type: 3}
     spawnTimer: 0
     spawnInterval: 1
-    enemiesPerWave: 5
+    enemiesPerWave: 8
     spawnedEnemyCount: 0
   - enemyPrefab: {fileID: 5986859621055210246, guid: 5250a98f56b48024291b68cfe0d92cc5, type: 3}
     spawnTimer: 0
     spawnInterval: 1
-    enemiesPerWave: 5
+    enemiesPerWave: 8
     spawnedEnemyCount: 0
   - enemyPrefab: {fileID: 5729063707294993351, guid: 5ae8c0cc3f1080c4080e3851c5e26321, type: 3}
     spawnTimer: 0
     spawnInterval: 1
-    enemiesPerWave: 5
+    enemiesPerWave: 8
     spawnedEnemyCount: 0
   - enemyPrefab: {fileID: 7529610667596822937, guid: 01f1c1866868a3e4fa738fa5a66707ee, type: 3}
     spawnTimer: 0
     spawnInterval: 1
-    enemiesPerWave: 5
+    enemiesPerWave: 8
     spawnedEnemyCount: 0
   - enemyPrefab: {fileID: 5518936539031963669, guid: e1e572b1092df764f9d3c5cd13fecb58, type: 3}
     spawnTimer: 0
@@ -433,6 +433,11 @@ MonoBehaviour:
     enemiesPerWave: 2
     spawnedEnemyCount: 0
   waveNumber: 0
+  secondsPerDifficultyStep: 60
+  healthIncreasePerStep: 0.15
+  damageIncreasePerStep: 0.08
+  moveSpeedIncreasePerStep: 0.03
+  maximumMoveSpeedMultiplier: 1.5
   topLeft: {fileID: 1592284129}
   topRight: {fileID: 327066077}
   bottomLeft: {fileID: 1530277588}

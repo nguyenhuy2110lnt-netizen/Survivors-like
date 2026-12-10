@@ -33,6 +33,15 @@ public class Enemy : MonoBehaviour
         isSpriteFacingRight = enemyData.isSpriteFacingRight;
     }
 
+    public void ApplyDifficultyScaling(float damageMultiplier, float moveSpeedMultiplier)
+    {
+        if (enemyData == null)
+            return;
+
+        damage = enemyData.contactDamage * Mathf.Max(0f, damageMultiplier);
+        moveSpeed = enemyData.moveSpeed * Mathf.Max(0f, moveSpeedMultiplier);
+    }
+
     private void Update()
     {
         if (Player.Instance == null) return;

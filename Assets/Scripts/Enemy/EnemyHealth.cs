@@ -11,9 +11,11 @@ public class EnemyHealth : MonoBehaviour
     [SerializeField] private GameObject damageTextPrefab;
 
     private float maxHealth;
+    private float healthMultiplier = 1f;
     private GameObject destroyEffect;
     private float experienceReward;
     private bool isDead;
+    private bool isHealthInitialized;
     private Canvas damageCanvas;
 
     public float CurrentHealth { get; private set; }
@@ -26,12 +28,25 @@ public class EnemyHealth : MonoBehaviour
             return;
         }
 
-        maxHealth = enemyData.maxHealth;
+        maxHealth = enemyData.maxHealth * healthMultiplier;
         destroyEffect = enemyData.destroyEffect;
         experienceReward = enemyData.experienceReward;
         CurrentHealth = maxHealth;
+        isHealthInitialized = true;
 
         damageCanvas = FindFirstObjectByType<Canvas>();
+    }
+
+    public void ApplyHealthMultiplier(float multiplier)
+    {
+        healthMultiplier = Mathf.Max(0f, multiplier);
+
+        if (!isHealthInitialized || enemyData == null)
+            return;
+
+        float healthRatio = maxHealth > 0f ? CurrentHealth / maxHealth : 1f;
+        maxHealth = enemyData.maxHealth * healthMultiplier;
+        CurrentHealth = maxHealth * Mathf.Clamp01(healthRatio);
     }
 
     public void TakeDamage(float damage)

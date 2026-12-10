@@ -22,7 +22,7 @@ MonoBehaviour:
   - {fileID: 934722249265953344, guid: ae0ed70a9944c704d9f1cceedd999f32, type: 3}
   - {fileID: 6330426110891526577, guid: ae0ed70a9944c704d9f1cceedd999f32, type: 3}
   waterIndicatorSprite: {fileID: 7602354956517644206, guid: 78c425db63d867247a8004d5bf129674, type: 3}
-  totalGrowthDuration: 16
+  totalGrowthDuration: 60
   harvestQuantity: 1
   requiredSoilState: 1
   cropPrefab: {fileID: 100000, guid: d4fc87c619314ea0b4cf1ea83bcf9963, type: 3}
