@@ -38,4 +38,4 @@ MonoBehaviour:
     requiredAmount: 5
   - materialData: {fileID: 11400000, guid: a11fa090142a4f28a078e70a471cb5a0, type: 2}
     materialName: Stone
-    requiredAmount: 2
+    requiredAmount: 3
