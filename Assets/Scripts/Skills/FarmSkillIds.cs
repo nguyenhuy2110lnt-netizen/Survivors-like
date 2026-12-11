@@ -8,16 +8,17 @@ public static class FarmSkillIds
     public const string GameplayLightning2 = "gameplay_lightning2";
     public const string GameplaySword = "gameplay_sword";
     public const string GameplayBloodArea = "gameplay_blood_area";
+    public const string GameplayImplosion = "gameplay_implosion";
 
     public static readonly string[] FarmOrder = { Building, Hoe, Axe, Farming };
-    // Match the four existing GamePlaySkillList icons in their current visual order:
-    // Blood Area, Lightning, Lightning 2, Sword.
+    // Match the existing GamePlaySkillList order.
     public static readonly string[] GamePlayOrder =
     {
         GameplayBloodArea,
         GameplayLightning,
         GameplayLightning2,
-        GameplaySword
+        GameplaySword,
+        GameplayImplosion
     };
 
     public static string GetGameplaySkillId(UpgradeTargetWeapon weapon)
@@ -28,6 +29,7 @@ public static class FarmSkillIds
             UpgradeTargetWeapon.Lightning2 => GameplayLightning2,
             UpgradeTargetWeapon.Sword => GameplaySword,
             UpgradeTargetWeapon.BloodArea => GameplayBloodArea,
+            UpgradeTargetWeapon.Implosion => GameplayImplosion,
             _ => null
         };
     }
@@ -44,6 +46,7 @@ public static class FarmSkillIds
             GameplayLightning2 => "Lightning 2 Weapon",
             GameplaySword => "Sword Weapon",
             GameplayBloodArea => "Blood Area Weapon",
+            GameplayImplosion => "Implosion Weapon",
             _ => ""
         };
     }

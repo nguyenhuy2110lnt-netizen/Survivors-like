@@ -11,7 +11,8 @@ public enum PlayerSkillType
     Lightning,
     Lightning2,
     Sword,
-    BloodArea
+    BloodArea,
+    Implosion
 }
 
 public class SkillSlotUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler

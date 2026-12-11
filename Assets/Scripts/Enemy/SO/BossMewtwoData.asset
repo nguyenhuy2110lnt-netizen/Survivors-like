@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: BossMewtwoData
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
   maxHealth: 100
-  contactDamage: 20
+  contactDamage: 100
   experienceReward: 10
   moveSpeed: 3
   isSpriteFacingRight: 1

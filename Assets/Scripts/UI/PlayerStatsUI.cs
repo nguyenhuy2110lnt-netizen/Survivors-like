@@ -43,6 +43,7 @@ public class PlayerStatsUI : MonoBehaviour
     private LightningWeapon lightningWeapon;
     private Lightning2Weapon lightning2Weapon;
     private SwordWeapon swordWeapon;
+    private ImplosionWeapon implosionWeapon;
     private AreaWeaponData areaWeaponData;
     private BallProjectileData ballProjectileData;
     private float refreshTimer;
@@ -184,6 +185,7 @@ public class PlayerStatsUI : MonoBehaviour
             lightningWeapon = player.GetComponentInChildren<LightningWeapon>(true);
             lightning2Weapon = player.GetComponentInChildren<Lightning2Weapon>(true);
             swordWeapon = player.GetComponentInChildren<SwordWeapon>(true);
+            implosionWeapon = player.GetComponentInChildren<ImplosionWeapon>(true);
             areaWeaponData = GetAreaData(areaWeapon);
             ballProjectileData = GetBallData(ballWeapon);
             skillGridDirty = true;
@@ -268,6 +270,8 @@ public class PlayerStatsUI : MonoBehaviour
         if (lightning2Weapon != null && IsWeaponUnlocked(UpgradeTargetWeapon.Lightning2))
             requiredSlots++;
         if (swordWeapon != null && IsWeaponUnlocked(UpgradeTargetWeapon.Sword))
+            requiredSlots++;
+        if (implosionWeapon != null && IsWeaponUnlocked(UpgradeTargetWeapon.Implosion))
             requiredSlots++;
 
         while (skillSlots.Count < requiredSlots && skillSlotPrefab != null)
@@ -368,6 +372,19 @@ public class PlayerStatsUI : MonoBehaviour
             slotIndex++;
         }
 
+        if (implosionWeapon != null && IsWeaponUnlocked(UpgradeTargetWeapon.Implosion) && slotIndex < skillSlots.Count)
+        {
+            skillSlots[slotIndex].Configure(
+                PlayerSkillType.Implosion,
+                player,
+                playerUpgradeStats == null
+                    ? 1
+                    : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Implosion),
+                skillTooltip,
+                GetImplosionIcon());
+            slotIndex++;
+        }
+
         for (int i = slotIndex; i < skillSlots.Count; i++)
             skillSlots[i].gameObject.SetActive(false);
 
@@ -411,6 +428,11 @@ public class PlayerStatsUI : MonoBehaviour
         signature = signature * 31 + (playerUpgradeStats == null
             ? 0
             : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Sword));
+        signature = signature * 31 + (implosionWeapon == null ? 0 : 1);
+        signature = signature * 31 + (IsWeaponUnlocked(UpgradeTargetWeapon.Implosion) ? 1 : 0);
+        signature = signature * 31 + (playerUpgradeStats == null
+            ? 0
+            : playerUpgradeStats.GetSkillLevel(UpgradeTargetWeapon.Implosion));
         return signature;
     }
 
@@ -475,6 +497,11 @@ public class PlayerStatsUI : MonoBehaviour
             return null;
 
         return swordWeapon.SlashPrefab.GetComponentInChildren<SpriteRenderer>(true)?.sprite;
+    }
+
+    private Sprite GetImplosionIcon()
+    {
+        return implosionWeapon == null ? null : implosionWeapon.Icon;
     }
 
     private void SubscribeToUpgradeStats()

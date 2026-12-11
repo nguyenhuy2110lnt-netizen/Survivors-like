@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Enemy2Data
   m_EditorClassIdentifier: Assembly-CSharp::EnemyData
   maxHealth: 60
-  contactDamage: 5
+  contactDamage: 500
   experienceReward: 1
   moveSpeed: 1.2
   isSpriteFacingRight: 0

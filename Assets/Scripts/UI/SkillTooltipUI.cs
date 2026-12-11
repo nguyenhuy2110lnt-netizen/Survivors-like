@@ -82,6 +82,9 @@ public class SkillTooltipUI : MonoBehaviour
         SwordWeapon swordWeapon = player == null
             ? null
             : player.GetComponentInChildren<SwordWeapon>(true);
+        ImplosionWeapon implosionWeapon = player == null
+            ? null
+            : player.GetComponentInChildren<ImplosionWeapon>(true);
 
         AreaWeaponData areaData = GetAreaData(areaWeapon);
         BallProjectileData ballData = GetBallData(ballWeapon);
@@ -100,6 +103,8 @@ public class SkillTooltipUI : MonoBehaviour
             PopulateLightning2(upgrades, lightning2Weapon);
         else if (slot.SkillType == PlayerSkillType.Sword)
             PopulateSword(upgrades, swordWeapon);
+        else if (slot.SkillType == PlayerSkillType.Implosion)
+            PopulateImplosion(upgrades, implosionWeapon);
 
         if (rectTransform != null)
             LayoutRebuilder.ForceRebuildLayoutImmediate(rectTransform);
@@ -378,6 +383,35 @@ public class SkillTooltipUI : MonoBehaviour
             $"Animation Speed: {swordWeapon.AnimationSpeed:0.00}x\n" +
             $"Final Slash Damage: {swordWeapon.FinalSlashDamageMultiplier:0.00}x\n" +
             $"Finisher Knockback: {swordWeapon.KnockbackStrength:0.00}";
+    }
+
+    private void PopulateImplosion(PlayerUpgradeStats upgrades, ImplosionWeapon implosionWeapon)
+    {
+        if (skillNameText != null)
+            skillNameText.text = "IMPLOSION";
+
+        if (skillLevelText != null)
+            skillLevelText.text = $"Lv.{GetSkillLevel(upgrades, UpgradeTargetWeapon.Implosion)}";
+
+        if (descriptionText != null)
+            descriptionText.text = "Pulls nearby enemies into a collapsing void, then releases a burst of damage.";
+
+        if (statsText == null)
+            return;
+
+        if (implosionWeapon == null || implosionWeapon.Data == null)
+        {
+            statsText.text = "Not configured";
+            return;
+        }
+
+        statsText.text =
+            $"Damage: {implosionWeapon.Damage:0.0}\n" +
+            $"Target Range: {implosionWeapon.TargetRange:0.00}\n" +
+            $"Impact Radius: {implosionWeapon.AreaRadius:0.00}\n" +
+            $"Pull Strength: {implosionWeapon.PullStrength:0.00}\n" +
+            $"Implosions Per Cast: {implosionWeapon.ImplosionsPerCast}\n" +
+            $"Cooldown: {implosionWeapon.Cooldown:0.00}s";
     }
 
     private void UpdatePosition()

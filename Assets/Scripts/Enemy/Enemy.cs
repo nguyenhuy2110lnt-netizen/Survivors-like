@@ -15,6 +15,8 @@ public class Enemy : MonoBehaviour
     private Vector2 moveDirection;
     private readonly Dictionary<Object, float> movementSlowMultipliers =
         new Dictionary<Object, float>();
+    private readonly Dictionary<Object, Vector2> externalMovementVelocities =
+        new Dictionary<Object, Vector2>();
 
     private void Awake()
     {
@@ -73,7 +75,20 @@ public class Enemy : MonoBehaviour
         moveDirection = ((Vector2)Player.Instance.transform.position
                         - (Vector2)transform.position).normalized;
 
-        rb.linearVelocity = moveDirection * moveSpeed * GetMovementSpeedMultiplier();
+        rb.linearVelocity = moveDirection * moveSpeed * GetMovementSpeedMultiplier()
+                            + GetExternalMovementVelocity();
+    }
+
+    public void SetExternalMovementVelocity(Object source, Vector2 velocity)
+    {
+        if (source != null)
+            externalMovementVelocities[source] = velocity;
+    }
+
+    public void RemoveExternalMovementVelocity(Object source)
+    {
+        if (source != null)
+            externalMovementVelocities.Remove(source);
     }
 
     public void AddMovementSlow(Object source, float slowPercent)
@@ -103,9 +118,19 @@ public class Enemy : MonoBehaviour
         return multiplier;
     }
 
+    private Vector2 GetExternalMovementVelocity()
+    {
+        Vector2 velocity = Vector2.zero;
+        foreach (KeyValuePair<Object, Vector2> entry in externalMovementVelocities)
+            velocity += entry.Value;
+
+        return Vector2.ClampMagnitude(velocity, 8f);
+    }
+
     private void OnDestroy()
     {
         movementSlowMultipliers.Clear();
+        externalMovementVelocities.Clear();
     }
 
     private void OnCollisionEnter2D(Collision2D collision)

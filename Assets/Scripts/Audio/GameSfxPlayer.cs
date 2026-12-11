@@ -238,7 +238,7 @@ public static class GameSfxPlayer
 
     public static void PlayEnemyDeath()
     {
-        Play(enemyDeathClip, 0.75f);
+        Play(enemyDeathClip, 0.45f);
     }
 
     public static void PlayBallWeaponShot()

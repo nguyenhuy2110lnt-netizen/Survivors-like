@@ -45,7 +45,13 @@ public enum UpgradeType
     BloodAreaCooldown,
     BloodAreaTickRate,
     BloodAreaSlow,
-    BloodAreaCount
+    BloodAreaCount,
+    ImplosionDamage,
+    ImplosionRadius,
+    ImplosionAttackSpeed,
+    ImplosionPull,
+    ImplosionRange,
+    ImplosionCount
 }
 
 public enum UpgradeTargetWeapon
@@ -57,7 +63,8 @@ public enum UpgradeTargetWeapon
     Lightning,
     Lightning2,
     Sword,
-    BloodArea
+    BloodArea,
+    Implosion
 }
 
 [CreateAssetMenu(fileName = "newUpgradeData", menuName = "Data/Upgrade Data")]

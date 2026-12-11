@@ -83,6 +83,7 @@ public class Player : MonoBehaviour
         SetGameplayWeaponEnabled<Lightning2Weapon>(IsGameplaySkillLearned(FarmSkillIds.GameplayLightning2));
         SetGameplayWeaponEnabled<SwordWeapon>(IsGameplaySkillLearned(FarmSkillIds.GameplaySword));
         SetGameplayWeaponEnabled<BloodAreaWeapon>(IsGameplaySkillLearned(FarmSkillIds.GameplayBloodArea));
+        SetGameplayWeaponEnabled<ImplosionWeapon>(IsGameplaySkillLearned(FarmSkillIds.GameplayImplosion));
     }
 
     private bool IsGameplaySkillLearned(string skillId)

@@ -33,6 +33,13 @@ public class PlayerUpgradeStats : MonoBehaviour
     public float BloodAreaSlowBonus { get; private set; }
     public int BloodAreaCountBonus { get; private set; }
 
+    public float ImplosionDamageMultiplier { get; private set; } = 1f;
+    public float ImplosionRadiusMultiplier { get; private set; } = 1f;
+    public float ImplosionCooldownMultiplier { get; private set; } = 1f;
+    public float ImplosionPullMultiplier { get; private set; } = 1f;
+    public float ImplosionRangeMultiplier { get; private set; } = 1f;
+    public int ImplosionCountBonus { get; private set; }
+
     public float LightningDamageMultiplier { get; private set; } = 1f;
     public float LightningCooldownMultiplier { get; private set; } = 1f;
     public float LightningChainDelayMultiplier { get; private set; } = 1f;
@@ -383,6 +390,37 @@ public class PlayerUpgradeStats : MonoBehaviour
         return Mathf.Clamp(baseMaxAreas + BloodAreaCountBonus, 1, 8);
     }
 
+    public float GetImplosionDamage(float baseDamage)
+    {
+        return Mathf.Max(0f, baseDamage * ImplosionDamageMultiplier *
+                              GlobalDamageMultiplier * TemporaryAttackMultiplier);
+    }
+
+    public float GetImplosionRadius(float baseRadius)
+    {
+        return Mathf.Max(0.01f, baseRadius * ImplosionRadiusMultiplier);
+    }
+
+    public float GetImplosionCooldown(float baseCooldown)
+    {
+        return Mathf.Max(0.05f, baseCooldown * ImplosionCooldownMultiplier);
+    }
+
+    public float GetImplosionPullStrength(float baseStrength)
+    {
+        return Mathf.Max(0f, baseStrength * ImplosionPullMultiplier);
+    }
+
+    public float GetImplosionRange(float baseRange)
+    {
+        return Mathf.Max(0.01f, baseRange * ImplosionRangeMultiplier);
+    }
+
+    public int GetImplosionCount(int baseCount)
+    {
+        return Mathf.Clamp(baseCount + ImplosionCountBonus, 1, 6);
+    }
+
     public float GetLightningDamage(float baseDamage)
     {
         return baseDamage * LightningDamageMultiplier * GlobalDamageMultiplier * TemporaryAttackMultiplier;
@@ -548,6 +586,24 @@ public class PlayerUpgradeStats : MonoBehaviour
                 break;
             case UpgradeType.BloodAreaCount:
                 BloodAreaCountBonus += Mathf.Max(1, Mathf.RoundToInt(upgrade.value));
+                break;
+            case UpgradeType.ImplosionDamage:
+                ImplosionDamageMultiplier *= percentageMultiplier;
+                break;
+            case UpgradeType.ImplosionRadius:
+                ImplosionRadiusMultiplier *= percentageMultiplier;
+                break;
+            case UpgradeType.ImplosionAttackSpeed:
+                ImplosionCooldownMultiplier *= attackSpeedMultiplier;
+                break;
+            case UpgradeType.ImplosionPull:
+                ImplosionPullMultiplier *= percentageMultiplier;
+                break;
+            case UpgradeType.ImplosionRange:
+                ImplosionRangeMultiplier *= percentageMultiplier;
+                break;
+            case UpgradeType.ImplosionCount:
+                ImplosionCountBonus += Mathf.Max(1, Mathf.RoundToInt(upgrade.value));
                 break;
             case UpgradeType.LightningDamage:
                 LightningDamageMultiplier *= percentageMultiplier;

@@ -41,6 +41,7 @@ public sealed class FarmSkillBoardController : MonoBehaviour
     private readonly List<Button> gameplaySlotButtons = new List<Button>(4);
     private readonly List<ColorBlock> originalGameplaySlotColors = new List<ColorBlock>(4);
     private readonly List<TMP_Text> gameplaySlotLabels = new List<TMP_Text>(4);
+    private readonly List<Image> gameplaySlotIcons = new List<Image>(4);
     private readonly List<UnityAction> gameplaySlotActions = new List<UnityAction>(4);
     private readonly List<Button> externalToggleButtons = new List<Button>();
 
@@ -225,6 +226,7 @@ public sealed class FarmSkillBoardController : MonoBehaviour
         gameplaySlotButtons.Clear();
         originalGameplaySlotColors.Clear();
         gameplaySlotLabels.Clear();
+        gameplaySlotIcons.Clear();
         gameplaySlotActions.Clear();
         if (gameplaySkillList == null)
         {
@@ -233,9 +235,27 @@ public sealed class FarmSkillBoardController : MonoBehaviour
         }
 
         Button[] buttons = gameplaySkillList.GetComponentsInChildren<Button>(true);
+        if (buttons.Length == 0)
+        {
+            Debug.LogError("GamePlay Skill Board has no gameplay slot Buttons to use as a template.", this);
+            return;
+        }
+
+        while (buttons.Length < FarmSkillIds.GamePlayOrder.Length)
+        {
+            Button prototype = buttons[buttons.Length - 1];
+            Button clone = Instantiate(prototype, prototype.transform.parent, false);
+            clone.name = $"Gameplay Skill Slot {buttons.Length + 1}";
+            clone.transform.SetAsLastSibling();
+            clone.gameObject.SetActive(true);
+            buttons = gameplaySkillList.GetComponentsInChildren<Button>(true);
+        }
+
         int slotCount = Mathf.Min(buttons.Length, FarmSkillIds.GamePlayOrder.Length);
         if (slotCount != FarmSkillIds.GamePlayOrder.Length)
-            Debug.LogError($"GamePlay Skill Board needs four existing slot Buttons, but found {buttons.Length}.", this);
+            Debug.LogError(
+                $"GamePlay Skill Board needs {FarmSkillIds.GamePlayOrder.Length} slot Buttons, " +
+                $"but found {buttons.Length}.", this);
 
         for (int i = 0; i < slotCount; i++)
         {
@@ -244,6 +264,8 @@ public sealed class FarmSkillBoardController : MonoBehaviour
             originalGameplaySlotColors.Add(button.colors);
             TMP_Text[] labels = button.GetComponentsInChildren<TMP_Text>(true);
             gameplaySlotLabels.Add(labels.Length > 0 ? labels[0] : null);
+            Transform iconTransform = FindChild(button.transform, "Icon");
+            gameplaySlotIcons.Add(iconTransform != null ? iconTransform.GetComponent<Image>() : null);
 
             int slotIndex = i;
             UnityAction action = () => SelectSkill(BoardTab.GamePlay, slotIndex);
@@ -465,9 +487,13 @@ public sealed class FarmSkillBoardController : MonoBehaviour
             detail.DescriptionText.text = selectedSkill != null ? selectedSkill.Description : string.Empty;
         if (detail.Icon != null)
         {
-            detail.Icon.sprite = selectedSkill != null ? selectedSkill.Icon : null;
+            Sprite icon = selectedSkill != null ? selectedSkill.Icon : null;
+            if (icon == null && skillId == FarmSkillIds.GameplayImplosion)
+                icon = ImplosionWeaponData.GetDefaultIcon();
+
+            detail.Icon.sprite = icon;
             detail.Icon.preserveAspect = true;
-            detail.Icon.enabled = selectedSkill != null && selectedSkill.Icon != null;
+            detail.Icon.enabled = icon != null;
             detail.Icon.raycastTarget = false;
         }
 
@@ -487,22 +513,32 @@ public sealed class FarmSkillBoardController : MonoBehaviour
 
     private void RefreshSlotLabels()
     {
-        RefreshSlotLabels(farmSlotLabels, FarmSkillIds.FarmOrder);
-        RefreshSlotLabels(gameplaySlotLabels, FarmSkillIds.GamePlayOrder);
+        RefreshSlotLabels(farmSlotLabels, FarmSkillIds.FarmOrder, null);
+        RefreshSlotLabels(gameplaySlotLabels, FarmSkillIds.GamePlayOrder, gameplaySlotIcons);
     }
 
-    private void RefreshSlotLabels(List<TMP_Text> labels, string[] order)
+    private void RefreshSlotLabels(List<TMP_Text> labels, string[] order, List<Image> icons)
     {
-        for (int i = 0; i < labels.Count && i < order.Length; i++)
+        for (int i = 0; i < order.Length; i++)
         {
-            TMP_Text label = labels[i];
-            if (label == null)
-                continue;
-
             string skillId = order[i];
             string displayName = FarmSkillIds.GetDisplayName(skillId);
             bool learned = progress != null && progress.IsLearned(skillId);
-            label.text = learned ? $"{displayName}\nLEARNED" : displayName;
+            if (i < labels.Count && labels[i] != null)
+                labels[i].text = learned ? $"{displayName}\nLEARNED" : displayName;
+
+            if (icons == null || i >= icons.Count || icons[i] == null)
+                continue;
+
+            skillsById.TryGetValue(skillId, out FarmSkillData skill);
+            Sprite icon = skill != null ? skill.Icon : null;
+            if (icon == null && skillId == FarmSkillIds.GameplayImplosion)
+                icon = ImplosionWeaponData.GetDefaultIcon();
+
+            icons[i].sprite = icon;
+            icons[i].preserveAspect = true;
+            icons[i].raycastTarget = false;
+            icons[i].enabled = icon != null;
         }
     }
 
