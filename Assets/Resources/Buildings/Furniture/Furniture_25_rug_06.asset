@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BuildingData
   buildingId: furniture-25-rug-06
   buildingName: Rug 6
-  description: "Category: Rug. Place on a walkable map cell."
+  description: 'Category: Rug. Place on a walkable map cell.'
   buildingIcon: {fileID: -456846052, guid: 7f01c7f6988cf0f4a83eb672300309b1, type: 3}
   buildingPrefab: {fileID: 100000, guid: af072710c42048b9a3ca5e8dcb28a944, type: 3}
   fadeWithConnectedRoof: 0
@@ -34,7 +34,7 @@ MonoBehaviour:
   craftingRequirements:
   - materialData: {fileID: 11400000, guid: 3a81b6b1d59743f5b5ae897f47118a0d, type: 2}
     materialName: Wood
-    requiredAmount: 0
+    requiredAmount: 5
   - materialData: {fileID: 11400000, guid: a11fa090142a4f28a078e70a471cb5a0, type: 2}
     materialName: Stone
-    requiredAmount: 0
+    requiredAmount: 2
